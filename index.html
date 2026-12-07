@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>救急処置タイムスタンプ時計</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-inner: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --live: #10b981;
+      --live-bg: rgba(16, 185, 129, 0.16);
+      --hold: #f59e0b;
+      --hold-bg: rgba(245, 158, 11, 0.18);
+      --shock: #e11d48;
+      --shock-border: rgba(251, 113, 133, 0.55);
+      --fluid: #2563eb;
+      --fluid-border: rgba(96, 165, 250, 0.55);
+      --intubation: #0d9488;
+      --intubation-border: rgba(45, 212, 191, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      overscroll-behavior-y: none;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pressable {
+      transition: transform 0.08s ease, filter 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .pressable:active {
+      transform: scale(0.97);
+    }
+
+    /* 1. 最上部：出動・現着・接触の3つの個別ホールド時計 */
+    .milestone-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .milestone-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 13px;
+      padding: 6px 10px 6px 14px;
+      cursor: pointer;
+    }
+
+    .milestone-row.is-held {
+      border-color: var(--hold);
+      background: var(--hold-bg);
+    }
+
+    .milestone-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .milestone-label {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+
+    .milestone-state {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--live-bg);
+      color: var(--live);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      white-space: nowrap;
+    }
+
+    .milestone-row.is-held .milestone-state {
+      background: var(--hold);
+      color: #0f172a;
+      border-color: #fde68a;
+    }
+
+    .milestone-clock-box {
+      background: var(--card-inner);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 12px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      min-width: 134px;
+      text-align: center;
+    }
+
+    .milestone-row.is-held .milestone-clock-box {
+      border-color: var(--hold);
+      color: var(--hold);
+    }
+
+    /* 2. 中央：メインデジタル時計 */
+    .main-clock-card {
+      background: var(--card);
+      border: 3px solid rgba(16, 185, 129, 0.75);
+      border-radius: 16px;
+      padding: 12px 14px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .main-clock-card.is-held {
+      border-color: var(--hold);
+      background: var(--hold-bg);
+    }
+
+    .main-clock-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+
+    .main-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: var(--live-bg);
+      color: var(--live);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .main-clock-card.is-held .main-badge {
+      background: var(--hold);
+      color: #0f172a;
+      border-color: #fde68a;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--live);
+    }
+
+    .main-clock-card.is-held .status-dot {
+      background: #0f172a;
+    }
+
+    .main-date {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .main-time {
+      font-size: clamp(2.6rem, 11.5vw, 4.1rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      margin: 2px 0;
+      color: var(--text);
+    }
+
+    .main-clock-card.is-held .main-time {
+      color: var(--hold);
+    }
+
+    .main-hint {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .main-clock-card.is-held .main-hint {
+      color: #fcd34d;
+    }
+
+    /* 3. 下部：3列処置ボタン＋真下の個別ログ */
+    .columns-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      align-items: start;
+    }
+
+    .proc-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .action-btn {
+      position: relative;
+      overflow: visible;
+      width: 100%;
+      border-radius: 14px;
+      padding: 10px 6px;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    /* ボタン外側に広がる光の波紋（衝撃波リング） */
+    .action-btn::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 16px;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .action-btn.is-flashing::after {
+      animation: shockwaveRing 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .btn-shock.is-flashing {
+      animation: btnFlashShock 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-shock.is-flashing::after {
+      border: 4px solid #fda4af;
+      box-shadow: 0 0 24px #ff1e56;
+    }
+
+    .btn-fluid.is-flashing {
+      animation: btnFlashFluid 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-fluid.is-flashing::after {
+      border: 4px solid #7dd3fc;
+      box-shadow: 0 0 24px #00d2ff;
+    }
+
+    .btn-intubation.is-flashing {
+      animation: btnFlashIntubation 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-intubation.is-flashing::after {
+      border: 4px solid #6ee7b7;
+      box-shadow: 0 0 24px #00f5a0;
+    }
+
+    @keyframes shockwaveRing {
+      0% {
+        opacity: 0.95;
+        transform: scale(0.96);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.24);
+      }
+    }
+
+    @keyframes btnFlashShock {
+      0% {
+        transform: scale(0.92);
+        background-color: #ffffff;
+        color: #9f1239;
+        border-color: #ffffff;
+        box-shadow: 0 0 36px rgba(255, 255, 255, 0.95), 0 0 60px rgba(244, 63, 94, 0.95);
+      }
+      30% {
+        transform: scale(1.08);
+        background-color: #ff1e56;
+        color: #ffffff;
+        border-color: #ffe4e6;
+        box-shadow: 0 0 32px rgba(255, 30, 86, 0.95), 0 0 54px rgba(251, 113, 133, 0.8);
+      }
+      100% {
+        transform: scale(1);
+        background-color: var(--shock);
+        border-color: var(--shock-border);
+      }
+    }
+
+    @keyframes btnFlashFluid {
+      0% {
+        transform: scale(0.92);
+        background-color: #ffffff;
+        color: #1e3a8a;
+        border-color: #ffffff;
+        box-shadow: 0 0 36px rgba(255, 255, 255, 0.95), 0 0 60px rgba(56, 189, 248, 0.95);
+      }
+      30% {
+        transform: scale(1.08);
+        background-color: #0ea5e9;
+        color: #ffffff;
+        border-color: #e0f2fe;
+        box-shadow: 0 0 32px rgba(14, 165, 233, 0.95), 0 0 54px rgba(56, 189, 248, 0.8);
+      }
+      100% {
+        transform: scale(1);
+        background-color: var(--fluid);
+        border-color: var(--fluid-border);
+      }
+    }
+
+    @keyframes btnFlashIntubation {
+      0% {
+        transform: scale(0.92);
+        background-color: #ffffff;
+        color: #064e3b;
+        border-color: #ffffff;
+        box-shadow: 0 0 36px rgba(255, 255, 255, 0.95), 0 0 60px rgba(16, 185, 129, 0.95);
+      }
+      30% {
+        transform: scale(1.08);
+        background-color: #10b981;
+        color: #ffffff;
+        border-color: #d1fae5;
+        box-shadow: 0 0 32px rgba(16, 185, 129, 0.95), 0 0 54px rgba(52, 211, 153, 0.8);
+      }
+      100% {
+        transform: scale(1);
+        background-color: var(--intubation);
+        border-color: var(--intubation-border);
+      }
+    }
+
+    .btn-shock {
+      background: var(--shock);
+      border: 2px solid var(--shock-border);
+    }
+
+    .btn-fluid {
+      background: var(--fluid);
+      border: 2px solid var(--fluid-border);
+    }
+
+    .btn-intubation {
+      background: var(--intubation);
+      border: 2px solid var(--intubation-border);
+    }
+
+    .action-title {
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .action-stats {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 10px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .stat-count {
+      font-size: 0.95rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-elapsed {
+      font-size: 1.08rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    /* 個別ログリスト */
+    .col-log-box {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      min-height: 165px;
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .col-empty {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 28px 0;
+    }
+
+    .col-log-item {
+      background: var(--card-inner);
+      border: 1px solid #1e293b;
+      border-left: 3px solid transparent;
+      border-radius: 8px;
+      padding: 5px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+    }
+
+    .col-log-item.shock { border-left-color: #f43f5e; }
+    .col-log-item.fluid { border-left-color: #3b82f6; }
+    .col-log-item.intubation { border-left-color: #14b8a6; }
+
+    /* 追加された最新ログのフラッシュ強調 */
+    .col-log-item.is-new-shock {
+      animation: logFlashShock 0.75s ease-out;
+    }
+    .col-log-item.is-new-fluid {
+      animation: logFlashFluid 0.75s ease-out;
+    }
+    .col-log-item.is-new-intubation {
+      animation: logFlashIntubation 0.75s ease-out;
+    }
+
+    @keyframes logFlashShock {
+      0% { background-color: rgba(255, 30, 86, 0.65); transform: scale(1.04); box-shadow: 0 0 16px rgba(244, 63, 94, 0.8); }
+      100% { background-color: var(--card-inner); transform: scale(1); box-shadow: none; }
+    }
+    @keyframes logFlashFluid {
+      0% { background-color: rgba(14, 165, 233, 0.65); transform: scale(1.04); box-shadow: 0 0 16px rgba(56, 189, 248, 0.8); }
+      100% { background-color: var(--card-inner); transform: scale(1); box-shadow: none; }
+    }
+    @keyframes logFlashIntubation {
+      0% { background-color: rgba(16, 185, 129, 0.65); transform: scale(1.04); box-shadow: 0 0 16px rgba(52, 211, 153, 0.8); }
+      100% { background-color: var(--card-inner); transform: scale(1); box-shadow: none; }
+    }
+
+    /* 画面全体のカラーフラッシュオーバーレイ */
+    .screen-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .screen-flash.flash-shock {
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.75) 0%, rgba(255, 23, 68, 0.72) 45%, rgba(225, 29, 72, 0.5) 100%);
+      box-shadow: inset 0 0 70px rgba(255, 255, 255, 0.85);
+      animation: screenFlashAnim 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .screen-flash.flash-fluid {
+      background: radial-gradient(circle at center, rgba(224, 242, 254, 0.75) 0%, rgba(14, 165, 233, 0.68) 45%, rgba(37, 99, 235, 0.48) 100%);
+      box-shadow: inset 0 0 70px rgba(186, 230, 253, 0.85);
+      animation: screenFlashAnim 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .screen-flash.flash-intubation {
+      background: radial-gradient(circle at center, rgba(209, 250, 229, 0.75) 0%, rgba(16, 185, 129, 0.68) 45%, rgba(13, 148, 136, 0.48) 100%);
+      box-shadow: inset 0 0 70px rgba(167, 243, 208, 0.85);
+      animation: screenFlashAnim 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes screenFlashAnim {
+      0% { opacity: 0.95; }
+      25% { opacity: 0.75; }
+      100% { opacity: 0; }
+    }
+
+    .log-left {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .log-meta {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .log-idx {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .log-hold-tag {
+      font-size: 0.56rem;
+      font-weight: 800;
+      padding: 0 3px;
+      border-radius: 3px;
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .log-time {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .del-btn:active {
+      color: #fb7185;
+    }
+
+    /* 4. ツールバー */
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-bottom: 8px;
+    }
+
+    .tool-btn {
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tool-copy {
+      background: var(--card);
+      border: 1px solid #475569;
+      color: var(--text);
+    }
+
+    .tool-clear {
+      background: rgba(136, 19, 55, 0.45);
+      border: 1px solid rgba(225, 29, 72, 0.55);
+      color: #fda4af;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* 確認モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      max-width: 340px;
+      width: 100%;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+    .modal-desc {
+      margin: 0 0 16px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .modal-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .modal-cancel {
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+    .modal-ok {
+      background: #e11d48;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 画面全体フラッシュ演出用オーバーレイ -->
+  <div id="screenFlash" class="screen-flash" aria-hidden="true"></div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 確認モーダル -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h3 id="modalTitle" class="modal-title">全記録のリセット</h3>
+      <p id="modalDesc" class="modal-desc">「出動・現着・接触・現場離脱・病院到着」の固定時刻と、「ショック・輸液・挿管」のすべての記録を消去しますか？</p>
+      <div class="modal-actions">
+        <button type="button" id="modalCancel" class="modal-btn modal-cancel pressable">キャンセル</button>
+        <button type="button" id="modalOk" class="modal-btn modal-ok pressable">消去する</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="app">
+
+    <!-- 1. 最上部エリア：出動・現着・接触・現場離脱・病院到着の個別ホールド時計 -->
+    <section aria-label="出動・現着・接触・現場離脱・病院到着タイムスタンプ" class="milestone-group">
+      <div id="ms-dispatch" data-ms="dispatch" role="button" tabindex="0" class="milestone-row pressable">
+        <div class="milestone-label-wrap">
+          <span class="milestone-label">出動</span>
+          <span id="ms-badge-dispatch" class="milestone-state">LIVE</span>
+        </div>
+        <div id="ms-time-dispatch" class="milestone-clock-box tabular">00:00:00</div>
+      </div>
+
+      <div id="ms-arrival" data-ms="arrival" role="button" tabindex="0" class="milestone-row pressable">
+        <div class="milestone-label-wrap">
+          <span class="milestone-label">現着</span>
+          <span id="ms-badge-arrival" class="milestone-state">LIVE</span>
+        </div>
+        <div id="ms-time-arrival" class="milestone-clock-box tabular">00:00:00</div>
+      </div>
+
+      <div id="ms-contact" data-ms="contact" role="button" tabindex="0" class="milestone-row pressable">
+        <div class="milestone-label-wrap">
+          <span class="milestone-label">接触</span>
+          <span id="ms-badge-contact" class="milestone-state">LIVE</span>
+        </div>
+        <div id="ms-time-contact" class="milestone-clock-box tabular">00:00:00</div>
+      </div>
+
+      <div id="ms-departure" data-ms="departure" role="button" tabindex="0" class="milestone-row pressable">
+        <div class="milestone-label-wrap">
+          <span class="milestone-label">現場離脱</span>
+          <span id="ms-badge-departure" class="milestone-state">LIVE</span>
+        </div>
+        <div id="ms-time-departure" class="milestone-clock-box tabular">00:00:00</div>
+      </div>
+
+      <div id="ms-hospital" data-ms="hospital" role="button" tabindex="0" class="milestone-row pressable">
+        <div class="milestone-label-wrap">
+          <span class="milestone-label">病院到着</span>
+          <span id="ms-badge-hospital" class="milestone-state">LIVE</span>
+        </div>
+        <div id="ms-time-hospital" class="milestone-clock-box tabular">00:00:00</div>
+      </div>
+    </section>
+
+    <!-- 2. 中央エリア：メインデジタル時計 -->
+    <section id="mainClockCard" role="button" tabindex="0" aria-label="メイン時計をタップしてホールドまたは再開" class="main-clock-card pressable">
+      <div class="main-clock-top">
+        <span class="main-badge">
+          <span class="status-dot"></span>
+          <span id="mainStatusText">LIVE 稼働中</span>
+        </span>
+        <span id="mainDateText" class="main-date tabular">----/--/--</span>
+      </div>
+      <div id="mainClockTime" class="main-time tabular">00:00:00</div>
+      <div id="mainClockHint" class="main-hint">タップで時刻をホールド（一時停止）</div>
+    </section>
+
+    <!-- 3. 下部エリア：3列の処置ボタン＋真下の個別ログ -->
+    <section aria-label="処置記録と個別ログ" class="columns-grid">
+      <!-- ショック -->
+      <div class="proc-col">
+        <button type="button" data-type="shock" class="action-btn btn-shock pressable">
+          <span class="action-title">⚡ ショック</span>
+          <div class="action-stats">
+            <span id="count-shock" class="stat-count tabular">0回</span>
+            <span id="elapsed-shock" class="stat-elapsed tabular">--:--</span>
+          </div>
+        </button>
+        <div id="log-shock" class="col-log-box"></div>
+      </div>
+
+      <!-- 輸液 -->
+      <div class="proc-col">
+        <button type="button" data-type="fluid" class="action-btn btn-fluid pressable">
+          <span class="action-title">💧 輸液</span>
+          <div class="action-stats">
+            <span id="count-fluid" class="stat-count tabular">0回</span>
+            <span id="elapsed-fluid" class="stat-elapsed tabular">--:--</span>
+          </div>
+        </button>
+        <div id="log-fluid" class="col-log-box"></div>
+      </div>
+
+      <!-- 挿管 -->
+      <div class="proc-col">
+        <button type="button" data-type="intubation" class="action-btn btn-intubation pressable">
+          <span class="action-title">🫁 挿管</span>
+          <div class="action-stats">
+            <span id="count-intubation" class="stat-count tabular">0回</span>
+            <span id="elapsed-intubation" class="stat-elapsed tabular">--:--</span>
+          </div>
+        </button>
+        <div id="log-intubation" class="col-log-box"></div>
+      </div>
+    </section>
+
+    <!-- 4. 最下部ツールバー -->
+    <section aria-label="ログ操作" class="toolbar">
+      <button type="button" id="copyBtn" class="tool-btn tool-copy pressable">
+        <span>📋</span>
+        <span id="copyBtnLabel">ログをコピー</span>
+      </button>
+      <button type="button" id="clearBtn" class="tool-btn tool-clear pressable">
+        <span>🗑️</span>
+        <span>全消去</span>
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ems_proc_logs_v4_milestones_5';
+      const MS_KEYS = ['dispatch', 'arrival', 'contact', 'departure', 'hospital'];
+      const MS_LABELS = {
+        dispatch: '出動',
+        arrival: '現着',
+        contact: '接触',
+        departure: '現場離脱',
+        hospital: '病院到着'
+      };
+      const PROC_TYPES = ['shock', 'fluid', 'intubation'];
+      const PROC_META = {
+        shock: { label: 'ショック', icon: '⚡' },
+        fluid: { label: '輸液', icon: '💧' },
+        intubation: { label: '挿管', icon: '🫁' }
+      };
+
+      // 状態管理
+      let milestones = {
+        dispatch: { isHeld: false, heldTimestamp: null },
+        arrival: { isHeld: false, heldTimestamp: null },
+        contact: { isHeld: false, heldTimestamp: null },
+        departure: { isHeld: false, heldTimestamp: null },
+        hospital: { isHeld: false, heldTimestamp: null }
+      };
+      let mainHeld = false;
+      let mainHeldDate = null;
+      let logs = [];
+      let latestAddedLogId = null;
+      let toastTimer = null;
+
+      // ローカルストレージ読み込み
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (data && typeof data === 'object') {
+            if (Array.isArray(data.logs)) {
+              logs = data.logs;
+            }
+            if (data.milestones && typeof data.milestones === 'object') {
+              MS_KEYS.forEach(function (k) {
+                const item = data.milestones[k];
+                if (item && typeof item.isHeld === 'boolean') {
+                  milestones[k] = {
+                    isHeld: item.isHeld,
+                    heldTimestamp: typeof item.heldTimestamp === 'number' ? item.heldTimestamp : null
+                  };
+                }
+              });
+            }
+          }
+        } catch (e) {
+          // ストレージ制限環境でも動作継続
+        }
+      }
+
+      // ローカルストレージ保存
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            milestones: milestones,
+            logs: logs
+          }));
+        } catch (e) {
+          // ストレージ制限環境でも動作継続
+        }
+      }
+
+      function pad(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function formatTime(d) {
+        return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      }
+
+      function formatDate(d) {
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' (' + days[d.getDay()] + ')';
+      }
+
+      function formatElapsed(ms) {
+        if (ms < 0) ms = 0;
+        const totalSec = Math.floor(ms / 1000);
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        if (h > 0) return h + ':' + pad(m) + ':' + pad(s);
+        return pad(m) + ':' + pad(s);
+      }
+
+      function showToast(text) {
+        const el = document.getElementById('toast');
+        el.textContent = text;
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 1700);
+      }
+
+      // 最上部：出動・現着・接触の個別ホールド切替
+      function renderMilestonesUI() {
+        MS_KEYS.forEach(function (key) {
+          const row = document.getElementById('ms-' + key);
+          const badge = document.getElementById('ms-badge-' + key);
+          const state = milestones[key];
+          if (state.isHeld && state.heldTimestamp !== null) {
+            row.classList.add('is-held');
+            badge.textContent = 'HOLD';
+          } else {
+            row.classList.remove('is-held');
+            badge.textContent = 'LIVE';
+          }
+        });
+      }
+
+      function toggleMilestone(key) {
+        const state = milestones[key];
+        if (!state.isHeld) {
+          const now = new Date();
+          state.isHeld = true;
+          state.heldTimestamp = now.getTime();
+          showToast('⏱️ ' + MS_LABELS[key] + 'を固定: ' + formatTime(now));
+        } else {
+          state.isHeld = false;
+          state.heldTimestamp = null;
+          showToast('▶️ ' + MS_LABELS[key] + 'の固定を解除');
+        }
+        saveState();
+        renderMilestonesUI();
+        updateAllClocks();
+      }
+
+      MS_KEYS.forEach(function (key) {
+        const row = document.getElementById('ms-' + key);
+        row.addEventListener('click', function () {
+          toggleMilestone(key);
+        });
+        row.addEventListener('keydown', function (e) {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            toggleMilestone(key);
+          }
+        });
+      });
+
+      // 中央：メイン時計のホールド切替
+      const mainClockCard = document.getElementById('mainClockCard');
+      function toggleMainClock() {
+        mainHeld = !mainHeld;
+        const statusText = document.getElementById('mainStatusText');
+        const hintText = document.getElementById('mainClockHint');
+
+        if (mainHeld) {
+          mainHeldDate = new Date();
+          mainClockCard.classList.add('is-held');
+          statusText.textContent = 'HOLD 停止中';
+          hintText.textContent = '停止中の時刻で処置を記録できます（再タップで再開）';
+        } else {
+          mainHeldDate = null;
+          mainClockCard.classList.remove('is-held');
+          statusText.textContent = 'LIVE 稼働中';
+          hintText.textContent = 'タップで時刻をホールド（一時停止）';
+        }
+        updateAllClocks();
+      }
+
+      mainClockCard.addEventListener('click', toggleMainClock);
+      mainClockCard.addEventListener('keydown', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          toggleMainClock();
+        }
+      });
+
+      // 処置ボタン押下時の派手なフラッシュ＆変色＆バイブレーション演出
+      function triggerActionFlash(btn, type) {
+        // ボタン本体の変色・バウンド・波紋リングを再トリガー
+        btn.classList.remove('is-flashing');
+        void btn.offsetWidth;
+        btn.classList.add('is-flashing');
+
+        // 画面全体のカラーフラッシュを再トリガー
+        const overlay = document.getElementById('screenFlash');
+        if (overlay) {
+          overlay.className = 'screen-flash';
+          void overlay.offsetWidth;
+          overlay.classList.add('flash-' + type);
+        }
+
+        // 対応端末でのバイブレーション
+        if (navigator.vibrate) {
+          try {
+            if (type === 'shock') {
+              navigator.vibrate([60, 40, 90]);
+            } else {
+              navigator.vibrate(70);
+            }
+          } catch (e) {}
+        }
+      }
+
+      // 下部：処置ボタン押下時の記録追加
+      document.querySelectorAll('.action-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const type = btn.getAttribute('data-type');
+          if (!PROC_META[type]) return;
+
+          triggerActionFlash(btn, type);
+
+          const targetDate = mainHeld && mainHeldDate ? new Date(mainHeldDate.getTime()) : new Date();
+          const timeStr = formatTime(targetDate);
+          const newId = String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7);
+          latestAddedLogId = newId;
+
+          logs.push({
+            id: newId,
+            type: type,
+            timestamp: targetDate.getTime(),
+            timeStr: timeStr,
+            wasHeld: mainHeld
+          });
+
+          saveState();
+          renderColumnLogs();
+          updateAllClocks();
+
+          const count = logs.filter(function (item) { return item.type === type; }).length;
+          showToast(PROC_META[type].icon + ' ' + PROC_META[type].label + ' ' + count + '回目 (' + timeStr + ')');
+        });
+      });
+
+      // 全時計・経過時間の一括更新
+      function updateAllClocks() {
+        const now = new Date();
+        const nowStr = formatTime(now);
+
+        // 上部3時計
+        MS_KEYS.forEach(function (key) {
+          const state = milestones[key];
+          const el = document.getElementById('ms-time-' + key);
+          if (state.isHeld && state.heldTimestamp !== null) {
+            el.textContent = formatTime(new Date(state.heldTimestamp));
+          } else {
+            el.textContent = nowStr;
+          }
+        });
+
+        // 中央メイン時計
+        const mainDisplay = mainHeld && mainHeldDate ? mainHeldDate : now;
+        document.getElementById('mainClockTime').textContent = formatTime(mainDisplay);
+        document.getElementById('mainDateText').textContent = formatDate(mainDisplay);
+
+        // 下部3列の回数・経過時間
+        PROC_TYPES.forEach(function (type) {
+          const list = logs.filter(function (item) { return item.type === type; });
+          document.getElementById('count-' + type).textContent = list.length + '回';
+
+          const elapsedEl = document.getElementById('elapsed-' + type);
+          if (list.length === 0) {
+            elapsedEl.textContent = '--:--';
+          } else {
+            const latest = list.reduce(function (a, b) {
+              return a.timestamp > b.timestamp ? a : b;
+            });
+            elapsedEl.textContent = formatElapsed(now.getTime() - latest.timestamp);
+          }
+        });
+      }
+
+      // 各処置ボタン直下の個別ログ描画
+      function renderColumnLogs() {
+        PROC_TYPES.forEach(function (type) {
+          const box = document.getElementById('log-' + type);
+          const list = logs
+            .filter(function (item) { return item.type === type; })
+            .sort(function (a, b) { return a.timestamp - b.timestamp; });
+
+          if (list.length === 0) {
+            box.innerHTML = '<div class="col-empty">記録なし</div>';
+            return;
+          }
+
+          box.innerHTML = list.map(function (item, idx) {
+            const holdTag = item.wasHeld ? '<span class="log-hold-tag">HOLD</span>' : '';
+            const isNewClass = item.id === latestAddedLogId ? ' is-new-' + type : '';
+            return (
+              '<div class="col-log-item ' + type + isNewClass + '">' +
+                '<div class="log-left">' +
+                  '<div class="log-meta">' +
+                    '<span class="log-idx">' + (idx + 1) + '回目</span>' +
+                    holdTag +
+                  '</div>' +
+                  '<span class="log-time tabular">' + item.timeStr + '</span>' +
+                '</div>' +
+                '<button type="button" data-id="' + item.id + '" aria-label="削除" class="del-btn">✕</button>' +
+              '</div>'
+            );
+          }).join('');
+
+          box.scrollTop = box.scrollHeight;
+        });
+        latestAddedLogId = null;
+
+        document.querySelectorAll('.del-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const id = btn.getAttribute('data-id');
+            logs = logs.filter(function (item) { return item.id !== id; });
+            saveState();
+            renderColumnLogs();
+            updateAllClocks();
+            showToast('🗑️ 記録を1件削除しました');
+          });
+        });
+      }
+
+      // コピー機能（出動・現着・接触＋処置ログ一括）
+      document.getElementById('copyBtn').addEventListener('click', function () {
+        const hasMilestone = MS_KEYS.some(function (k) { return milestones[k].isHeld; });
+        if (!hasMilestone && logs.length === 0) {
+          showToast('コピーする記録がありません');
+          return;
+        }
+
+        const dateStr = document.getElementById('mainDateText').textContent;
+        const lines = ['【救急活動・処置ログ】 ' + dateStr];
+
+        MS_KEYS.forEach(function (k) {
+          const st = milestones[k];
+          const val = st.isHeld && st.heldTimestamp !== null
+            ? formatTime(new Date(st.heldTimestamp))
+            : '未記録';
+          lines.push('・' + MS_LABELS[k] + ': ' + val);
+        });
+
+        lines.push('---');
+
+        PROC_TYPES.forEach(function (type) {
+          const list = logs
+            .filter(function (item) { return item.type === type; })
+            .sort(function (a, b) { return a.timestamp - b.timestamp; });
+          const times = list.length > 0
+            ? list.map(function (item, i) {
+                return (i + 1) + '回目 ' + item.timeStr + (item.wasHeld ? '[HOLD]' : '');
+              }).join(' / ')
+            : 'なし';
+          lines.push('■ ' + PROC_META[type].label + '（' + list.length + '回）: ' + times);
+        });
+
+        const text = lines.join('\n');
+        const labelEl = document.getElementById('copyBtnLabel');
+
+        function onSuccess() {
+          labelEl.textContent = '✅ コピーしました';
+          showToast('📋 活動・処置ログをコピーしました');
+          setTimeout(function () {
+            labelEl.textContent = 'ログをコピー';
+          }, 1800);
+        }
+
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+
+        if (ok) {
+          onSuccess();
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess).catch(function () {
+            showToast('⚠️ コピーに失敗しました');
+          });
+        } else {
+          showToast('⚠️ コピーに失敗しました');
+        }
+      });
+
+      // 全消去モーダル
+      document.getElementById('clearBtn').addEventListener('click', function () {
+        const hasMilestone = MS_KEYS.some(function (k) { return milestones[k].isHeld; });
+        if (!hasMilestone && logs.length === 0) {
+          showToast('消去する記録がありません');
+          return;
+        }
+
+        const modal = document.getElementById('confirmModal');
+        const cancelBtn = document.getElementById('modalCancel');
+        const okBtn = document.getElementById('modalOk');
+
+        modal.classList.add('open');
+
+        function closeModal() {
+          modal.classList.remove('open');
+          cancelBtn.onclick = null;
+          okBtn.onclick = null;
+        }
+
+        cancelBtn.onclick = closeModal;
+        okBtn.onclick = function () {
+          closeModal();
+          MS_KEYS.forEach(function (k) {
+            milestones[k] = { isHeld: false, heldTimestamp: null };
+          });
+          logs = [];
+          if (mainHeld) {
+            toggleMainClock();
+          }
+          saveState();
+          renderMilestonesUI();
+          renderColumnLogs();
+          updateAllClocks();
+          showToast('🔄 すべての記録をリセットしました');
+        };
+      });
+
+      // 初期化
+      loadState();
+      renderMilestonesUI();
+      renderColumnLogs();
+      updateAllClocks();
+      setInterval(updateAllClocks, 100);
+    })();
+  </script>
+</body>
+</html>
