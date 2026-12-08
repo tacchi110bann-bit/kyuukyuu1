@@ -152,16 +152,26 @@
       display: inline-block;
     }
 
+    /* 横並び＋横スライド対応 */
     .actions-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      display: flex;
+      flex-direction: row;
       gap: 10px;
+      overflow-x: auto;
+      overflow-y: visible;
+      padding: 4px 2px 8px;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
     }
 
     .proc-col {
+      flex: 0 0 132px;
+      min-width: 132px;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      scroll-snap-align: start;
     }
 
     .action-btn {
@@ -169,7 +179,7 @@
       width: 100%;
       border: none;
       border-radius: 16px;
-      padding: 14px 10px;
+      padding: 14px 8px;
       color: #ffffff;
       font-weight: 800;
       cursor: pointer;
@@ -253,27 +263,29 @@
     }
 
     .action-title {
-      font-size: 1.2rem;
-      letter-spacing: 0.05em;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
     }
 
     .action-stats {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
+      gap: 6px;
+      font-size: 0.75rem;
       font-weight: 700;
       background: rgba(0, 0, 0, 0.28);
-      padding: 3px 10px;
+      padding: 3px 8px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .col-log {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted);
       padding: 0 2px;
     }
@@ -285,6 +297,7 @@
       padding: 4px 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       color: var(--text);
+      white-space: nowrap;
     }
 
     .log-section {
