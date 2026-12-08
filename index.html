@@ -347,6 +347,53 @@
       white-space: nowrap;
     }
 
+    /* 経過時間超過時の派手な点滅 */
+    .action-elapsed.is-elapsed-alert {
+      padding: 1px 7px;
+      border-radius: 999px;
+      animation: elapsedLoudBlink 0.42s infinite alternate;
+    }
+
+    #elapsed-shock.is-elapsed-alert {
+      border: 2px solid #fef08a;
+      animation: elapsedLoudBlinkShock 0.42s infinite alternate;
+    }
+
+    #elapsed-drug.is-elapsed-alert {
+      border: 2px solid #fef08a;
+      animation: elapsedLoudBlinkDrug 0.42s infinite alternate;
+    }
+
+    @keyframes elapsedLoudBlinkShock {
+      0% {
+        background: #7f1d1d;
+        color: #fef08a;
+        box-shadow: 0 0 8px rgba(254, 240, 138, 0.5);
+        transform: scale(0.97);
+      }
+      100% {
+        background: #ff2e2e;
+        color: #ffffff;
+        box-shadow: 0 0 22px rgba(254, 240, 138, 1), 0 0 32px rgba(255, 46, 46, 1);
+        transform: scale(1.08);
+      }
+    }
+
+    @keyframes elapsedLoudBlinkDrug {
+      0% {
+        background: #064e3b;
+        color: #fef08a;
+        box-shadow: 0 0 8px rgba(254, 240, 138, 0.5);
+        transform: scale(0.97);
+      }
+      100% {
+        background: #10b981;
+        color: #ffffff;
+        box-shadow: 0 0 22px rgba(254, 240, 138, 1), 0 0 32px rgba(52, 211, 153, 1);
+        transform: scale(1.08);
+      }
+    }
+
     /* 各ボタン下の履歴（最大30件表示） */
     .col-log {
       display: flex;
@@ -453,6 +500,8 @@
   <script>
     const STORAGE_KEY = 'ems_timestamp_v3';
     const MAX_COL_LOGS = 30;
+    const SHOCK_ALERT_SEC = 120; // 2分（120秒）超過で点滅
+    const DRUG_ALERT_SEC = 240;  // 4分（240秒）超過で点滅
 
     const MILESTONE_DEFS = [
       { id: 'dispatch',  label: '出動' },
@@ -506,9 +555,13 @@
       return `${y}/${m}/${d} (${days[date.getDay()]})`;
     }
 
-    function formatElapsed(ts) {
-      if (!ts) return '--:--';
-      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    function getElapsedSec(ts) {
+      if (!ts) return null;
+      return Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    }
+
+    function formatElapsedFromSec(diffSec) {
+      if (diffSec === null || diffSec === undefined) return '--:--';
       const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
       const s = String(diffSec % 60).padStart(2, '0');
       return `${m}:${s}`;
@@ -536,6 +589,22 @@
       if (navigator.vibrate) navigator.vibrate(60);
     }
 
+    function updateElapsedDisplay(type, latestTs) {
+      const elapsedEl = document.getElementById(`elapsed-${type}`);
+      if (!elapsedEl) return;
+
+      const diffSec = getElapsedSec(latestTs);
+      elapsedEl.textContent = formatElapsedFromSec(diffSec);
+
+      if (type === 'shock') {
+        elapsedEl.classList.toggle('is-elapsed-alert', diffSec !== null && diffSec > SHOCK_ALERT_SEC);
+      } else if (type === 'drug') {
+        elapsedEl.classList.toggle('is-elapsed-alert', diffSec !== null && diffSec > DRUG_ALERT_SEC);
+      } else {
+        elapsedEl.classList.remove('is-elapsed-alert');
+      }
+    }
+
     function updateClockAndElapsed() {
       const now = new Date();
       const timeStr = formatTime(now);
@@ -552,10 +621,7 @@
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = state.logs.filter(l => l.type === type);
         const latestTs = items.length > 0 ? items[0].ts : null;
-        const elapsedEl = document.getElementById(`elapsed-${type}`);
-        if (elapsedEl) {
-          elapsedEl.textContent = formatElapsed(latestTs);
-        }
+        updateElapsedDisplay(type, latestTs);
       });
     }
 
@@ -662,12 +728,12 @@
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = state.logs.filter(l => l.type === type);
         const countEl = document.getElementById(`count-${type}`);
-        const elapsedEl = document.getElementById(`elapsed-${type}`);
         const colLogEl = document.getElementById(`log-${type}`);
         const btnEl = document.querySelector(`.action-btn[data-type="${type}"]`);
+        const latestTs = items.length > 0 ? items[0].ts : null;
 
         if (countEl) countEl.textContent = `${items.length}回`;
-        if (elapsedEl) elapsedEl.textContent = formatElapsed(items.length > 0 ? items[0].ts : null);
+        updateElapsedDisplay(type, latestTs);
 
         if (type === 'shock' && btnEl) {
           btnEl.classList.toggle('is-alert-blink', items.length >= 3);
