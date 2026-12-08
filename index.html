@@ -413,18 +413,6 @@
       <div id="log-shock" class="col-log"></div>
     </div>
 
-    <!-- 輸液 -->
-    <div class="proc-col">
-      <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
-        <span class="action-title">💧 輸液</span>
-        <div class="action-stats">
-          <span id="count-fluid" class="action-count">0回</span>
-          <span id="elapsed-fluid" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-fluid" class="col-log"></div>
-    </div>
-
     <!-- 薬剤 -->
     <div class="proc-col">
       <button type="button" data-type="drug" class="action-btn btn-drug" onclick="recordAction('drug')">
@@ -435,6 +423,18 @@
         </div>
       </button>
       <div id="log-drug" class="col-log"></div>
+    </div>
+
+    <!-- 輸液 -->
+    <div class="proc-col">
+      <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
+        <span class="action-title">💧 輸液</span>
+        <div class="action-stats">
+          <span id="count-fluid" class="action-count">0回</span>
+          <span id="elapsed-fluid" class="action-elapsed">--:--</span>
+        </div>
+      </button>
+      <div id="log-fluid" class="col-log"></div>
     </div>
 
     <!-- 挿管 -->
@@ -464,8 +464,8 @@
 
     const ACTION_DEFS = {
       shock:      { label: 'ショック', flash: 'rgba(239, 68, 68, 0.35)' },
-      fluid:      { label: '輸液',     flash: 'rgba(59, 130, 246, 0.35)' },
       drug:       { label: '薬剤',     flash: 'rgba(16, 185, 129, 0.35)' },
+      fluid:      { label: '輸液',     flash: 'rgba(59, 130, 246, 0.35)' },
       intubation: { label: '挿管',     flash: 'rgba(168, 85, 247, 0.35)' }
     };
 
