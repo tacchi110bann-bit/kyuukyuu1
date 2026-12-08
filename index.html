@@ -158,10 +158,18 @@
       gap: 10px;
     }
 
+    .proc-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .action-btn {
+      position: relative;
+      width: 100%;
       border: none;
       border-radius: 16px;
-      padding: 16px 10px;
+      padding: 14px 10px;
       color: #ffffff;
       font-weight: 800;
       cursor: pointer;
@@ -169,31 +177,114 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 6px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease;
     }
 
     .action-btn:active {
       transform: scale(0.95);
     }
 
-    .btn-shock { background: linear-gradient(135deg, #dc2626, #991b1b); border: 1.5px solid #f87171; }
-    .btn-fluid { background: linear-gradient(135deg, #2563eb, #1e40af); border: 1.5px solid #60a5fa; }
-    .btn-drug  { background: linear-gradient(135deg, #059669, #065f46); border: 1.5px solid #34d399; }
-    .btn-intub { background: linear-gradient(135deg, #9333ea, #6b21a8); border: 1.5px solid #c084fc; }
+    .action-btn::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 20px;
+      border: 3px solid transparent;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .btn-shock {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border: 1.5px solid #f87171;
+    }
+
+    .btn-fluid {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      border: 1.5px solid #60a5fa;
+    }
+
+    .btn-drug {
+      background: linear-gradient(135deg, #059669, #065f46);
+      border: 1.5px solid #34d399;
+    }
+
+    .btn-intubation {
+      background: linear-gradient(135deg, #9333ea, #6b21a8);
+      border: 1.5px solid #c084fc;
+    }
+
+    .action-btn.is-flashing::after {
+      opacity: 1;
+      animation: shockwaveRing 0.38s ease-out forwards;
+    }
+
+    .btn-shock.is-flashing::after {
+      border-color: #fca5a5;
+      box-shadow: 0 0 20px rgba(248, 113, 113, 0.85);
+    }
+
+    .btn-fluid.is-flashing::after {
+      border-color: #93c5fd;
+      box-shadow: 0 0 20px rgba(96, 165, 250, 0.85);
+    }
+
+    .btn-drug.is-flashing::after {
+      border-color: #6ee7b7;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.85);
+    }
+
+    .btn-intubation.is-flashing::after {
+      border-color: #d8b4fe;
+      box-shadow: 0 0 20px rgba(192, 132, 252, 0.85);
+    }
+
+    @keyframes shockwaveRing {
+      0% {
+        opacity: 0.95;
+        transform: scale(0.96);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.16);
+      }
+    }
 
     .action-title {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       letter-spacing: 0.05em;
     }
 
-    .action-sub {
+    .action-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 0.78rem;
       font-weight: 700;
       background: rgba(0, 0, 0, 0.28);
-      padding: 2px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
+    }
+
+    .col-log {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+
+    .col-log-item {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
     }
 
     .log-section {
@@ -255,11 +346,11 @@
       margin-right: 8px;
     }
 
-    .tag-shock { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
-    .tag-fluid { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
-    .tag-drug  { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
-    .tag-intub { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
-    .tag-ms    { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+    .tag-shock      { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .tag-fluid      { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
+    .tag-drug       { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .tag-intubation { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+    .tag-ms         { background: rgba(34, 197, 94, 0.22); color: #86efac; }
 
     .log-time {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -283,3 +374,336 @@
     }
   </style>
 </head>
+<body>
+  <div id="flash-overlay"></div>
+
+  <div class="header">
+    <div>
+      <div class="now-date" id="now-date">----/--/--</div>
+      <div class="now-clock" id="now-clock">00:00:00</div>
+    </div>
+    <button type="button" class="reset-all-btn" onclick="resetAll()">全リセット</button>
+  </div>
+
+  <div class="milestones" id="milestones-container"></div>
+
+  <div class="actions-grid">
+    <!-- ショック -->
+    <div class="proc-col">
+      <button type="button" data-type="shock" class="action-btn btn-shock" onclick="recordAction('shock')">
+        <span class="action-title">⚡ ショック</span>
+        <div class="action-stats">
+          <span id="count-shock" class="action-count">0回</span>
+          <span id="elapsed-shock" class="action-elapsed">--:--</span>
+        </div>
+      </button>
+      <div id="log-shock" class="col-log"></div>
+    </div>
+
+    <!-- 輸液 -->
+    <div class="proc-col">
+      <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
+        <span class="action-title">💧 輸液</span>
+        <div class="action-stats">
+          <span id="count-fluid" class="action-count">0回</span>
+          <span id="elapsed-fluid" class="action-elapsed">--:--</span>
+        </div>
+      </button>
+      <div id="log-fluid" class="col-log"></div>
+    </div>
+
+    <!-- 薬剤 -->
+    <div class="proc-col">
+      <button type="button" data-type="drug" class="action-btn btn-drug" onclick="recordAction('drug')">
+        <span class="action-title">💉 薬剤</span>
+        <div class="action-stats">
+          <span id="count-drug" class="action-count">0回</span>
+          <span id="elapsed-drug" class="action-elapsed">--:--</span>
+        </div>
+      </button>
+      <div id="log-drug" class="col-log"></div>
+    </div>
+
+    <!-- 挿管 -->
+    <div class="proc-col">
+      <button type="button" data-type="intubation" class="action-btn btn-intubation" onclick="recordAction('intubation')">
+        <span class="action-title">🫁 挿管</span>
+        <div class="action-stats">
+          <span id="count-intubation" class="action-count">0回</span>
+          <span id="elapsed-intubation" class="action-elapsed">--:--</span>
+        </div>
+      </button>
+      <div id="log-intubation" class="col-log"></div>
+    </div>
+  </div>
+
+  <div class="log-section">
+    <div class="log-header">
+      <span>タイムスタンプ履歴</span>
+      <button type="button" class="copy-log-btn" onclick="copyLogs()">履歴コピー</button>
+    </div>
+    <div class="log-list" id="log-list"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ems_timestamp_v3';
+
+    const MILESTONE_DEFS = [
+      { id: 'dispatch',  label: '出動' },
+      { id: 'arrival',   label: '現着' },
+      { id: 'contact',   label: '接触' },
+      { id: 'departure', label: '現場離脱' },
+      { id: 'hospital',  label: '病院到着' }
+    ];
+
+    const ACTION_DEFS = {
+      shock:      { label: 'ショック', flash: 'rgba(239, 68, 68, 0.35)',  tagClass: 'tag-shock' },
+      fluid:      { label: '輸液',     flash: 'rgba(59, 130, 246, 0.35)', tagClass: 'tag-fluid' },
+      drug:       { label: '薬剤',     flash: 'rgba(16, 185, 129, 0.35)', tagClass: 'tag-drug' },
+      intubation: { label: '挿管',     flash: 'rgba(168, 85, 247, 0.35)', tagClass: 'tag-intubation' }
+    };
+
+    let state = {
+      milestones: {},
+      logs: []
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.milestones = parsed.milestones || {};
+          state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function formatTime(date) {
+      const h = String(date.getHours()).padStart(2, '0');
+      const m = String(date.getMinutes()).padStart(2, '0');
+      const s = String(date.getSeconds()).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      return `${y}/${m}/${d} (${days[date.getDay()]})`;
+    }
+
+    function formatElapsed(ts) {
+      if (!ts) return '--:--';
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
+      const s = String(diffSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function triggerButtonFlash(type) {
+      const btn = document.querySelector(`.action-btn[data-type="${type}"]`);
+      if (!btn) return;
+      btn.classList.remove('is-flashing');
+      void btn.offsetWidth;
+      btn.classList.add('is-flashing');
+      setTimeout(() => {
+        btn.classList.remove('is-flashing');
+      }, 400);
+    }
+
+    function triggerFeedback(color, type) {
+      const overlay = document.getElementById('flash-overlay');
+      overlay.style.backgroundColor = color;
+      overlay.style.opacity = '1';
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+      }, 180);
+      if (type) triggerButtonFlash(type);
+      if (navigator.vibrate) navigator.vibrate(60);
+    }
+
+    function updateClockAndElapsed() {
+      const now = new Date();
+      const timeStr = formatTime(now);
+      document.getElementById('now-clock').textContent = timeStr;
+      document.getElementById('now-date').textContent = formatDate(now);
+
+      MILESTONE_DEFS.forEach(ms => {
+        const el = document.getElementById(`time-${ms.id}`);
+        if (el && !state.milestones[ms.id]) {
+          el.textContent = timeStr;
+        }
+      });
+
+      Object.keys(ACTION_DEFS).forEach(type => {
+        const items = state.logs.filter(l => l.type === type);
+        const latestTs = items.length > 0 ? items[0].ts : null;
+        const elapsedEl = document.getElementById(`elapsed-${type}`);
+        if (elapsedEl) {
+          elapsedEl.textContent = formatElapsed(latestTs);
+        }
+      });
+    }
+
+    function toggleMilestone(id) {
+      if (state.milestones[id]) return;
+      const now = new Date();
+      const nowStr = formatTime(now);
+      state.milestones[id] = nowStr;
+      const def = MILESTONE_DEFS.find(m => m.id === id);
+      state.logs.unshift({
+        id: Date.now() + Math.random(),
+        ts: now.getTime(),
+        type: 'ms',
+        label: def.label,
+        time: nowStr
+      });
+      triggerFeedback('rgba(34, 197, 94, 0.35)', null);
+      saveState();
+      render();
+    }
+
+    function clearMilestone(e, id) {
+      e.stopPropagation();
+      delete state.milestones[id];
+      saveState();
+      render();
+    }
+
+    function recordAction(type) {
+      const now = new Date();
+      const nowStr = formatTime(now);
+      const def = ACTION_DEFS[type];
+      state.logs.unshift({
+        id: Date.now() + Math.random(),
+        ts: now.getTime(),
+        type: type,
+        label: def.label,
+        time: nowStr
+      });
+      triggerFeedback(def.flash, type);
+      saveState();
+      render();
+    }
+
+    function deleteLog(id) {
+      state.logs = state.logs.filter(item => item.id !== id);
+      saveState();
+      render();
+    }
+
+    function resetAll() {
+      if (!confirm('すべての時刻と履歴をリセットしますか？')) return;
+      state = { milestones: {}, logs: [] };
+      saveState();
+      render();
+    }
+
+    function copyLogs() {
+      const lines = [];
+      MILESTONE_DEFS.forEach(ms => {
+        if (state.milestones[ms.id]) {
+          lines.push(`${ms.label}: ${state.milestones[ms.id]}`);
+        }
+      });
+      if (lines.length > 0 && state.logs.some(item => item.type !== 'ms')) {
+        lines.push('---');
+      }
+      [...state.logs].reverse().forEach(item => {
+        if (item.type !== 'ms') {
+          lines.push(`${item.time} ${item.label}`);
+        }
+      });
+
+      const text = lines.join('\n') || '記録なし';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => alert('タイムスタンプ履歴をコピーしました'))
+          .catch(() => alert(text));
+      } else {
+        alert(text);
+      }
+    }
+
+    function render() {
+      const container = document.getElementById('milestones-container');
+      const nowStr = formatTime(new Date());
+      container.innerHTML = '';
+
+      MILESTONE_DEFS.forEach(ms => {
+        const lockedTime = state.milestones[ms.id];
+        const row = document.createElement('div');
+        row.className = 'milestone-row' + (lockedTime ? ' locked' : '');
+        row.onclick = () => toggleMilestone(ms.id);
+
+        row.innerHTML = `
+          <div class="ms-left">
+            <span class="ms-badge"></span>
+            <span class="ms-label">${ms.label}</span>
+          </div>
+          <div class="ms-right">
+            <span class="ms-time" id="time-${ms.id}">${lockedTime || nowStr}</span>
+            <button type="button" class="ms-clear" onclick="clearMilestone(event, '${ms.id}')">解除</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      Object.keys(ACTION_DEFS).forEach(type => {
+        const items = state.logs.filter(l => l.type === type);
+        const countEl = document.getElementById(`count-${type}`);
+        const elapsedEl = document.getElementById(`elapsed-${type}`);
+        const colLogEl = document.getElementById(`log-${type}`);
+
+        if (countEl) countEl.textContent = `${items.length}回`;
+        if (elapsedEl) elapsedEl.textContent = formatElapsed(items.length > 0 ? items[0].ts : null);
+
+        if (colLogEl) {
+          colLogEl.innerHTML = '';
+          items.slice(0, 3).forEach((item, idx) => {
+            const line = document.createElement('div');
+            line.className = 'col-log-item';
+            line.textContent = `#${items.length - idx}  ${item.time}`;
+            colLogEl.appendChild(line);
+          });
+        }
+      });
+
+      const logList = document.getElementById('log-list');
+      if (state.logs.length === 0) {
+        logList.innerHTML = '<div class="empty-msg">タップして時刻を記録します</div>';
+        return;
+      }
+
+      logList.innerHTML = '';
+      state.logs.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        const tagClass = item.type === 'ms' ? 'tag-ms' : ACTION_DEFS[item.type].tagClass;
+
+        div.innerHTML = `
+          <div>
+            <span class="log-tag ${tagClass}">${item.label}</span>
+            <span class="log-time">${item.time}</span>
+          </div>
+          <button type="button" class="log-del" onclick="deleteLog(${item.id})">✕</button>
+        `;
+        logList.appendChild(div);
+      });
+    }
+
+    loadState();
+    render();
+    updateClockAndElapsed();
+    setInterval(updateClockAndElapsed, 250);
+  </script>
+</body>
+</html>
