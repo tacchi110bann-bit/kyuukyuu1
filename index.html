@@ -611,13 +611,6 @@
       document.getElementById('now-clock').textContent = timeStr;
       document.getElementById('now-date').textContent = formatDate(now);
 
-      MILESTONE_DEFS.forEach(ms => {
-        const el = document.getElementById(`time-${ms.id}`);
-        if (el && !state.milestones[ms.id]) {
-          el.textContent = timeStr;
-        }
-      });
-
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = state.logs.filter(l => l.type === type);
         const latestTs = items.length > 0 ? items[0].ts : null;
@@ -703,7 +696,6 @@
 
     function render() {
       const container = document.getElementById('milestones-container');
-      const nowStr = formatTime(new Date());
       container.innerHTML = '';
 
       MILESTONE_DEFS.forEach(ms => {
@@ -718,7 +710,7 @@
             <span class="ms-label">${ms.label}</span>
           </div>
           <div class="ms-right">
-            <span class="ms-time" id="time-${ms.id}">${lockedTime || nowStr}</span>
+            <span class="ms-time" id="time-${ms.id}">${lockedTime || '--:--:--'}</span>
             <button type="button" class="ms-clear" onclick="clearMilestone(event, '${ms.id}')">解除</button>
           </div>
         `;
