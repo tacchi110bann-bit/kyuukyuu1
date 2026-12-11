@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>救急処置タイムスタンプ時計</title>
+  <title>救急出動動態管理アプリ</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -33,6 +33,36 @@
       gap: 10px;
     }
 
+    body.view-dispatch .action-stats,
+    body.view-dispatch .action-count,
+    body.view-dispatch .action-elapsed,
+    body.view-dispatch .col-log {
+      display: none !important;
+    }
+
+    body.view-dispatch .actions-grid.is-empty-dispatch,
+    body.view-dispatch .actions-row.is-empty-row {
+      display: none !important;
+    }
+
+    body.view-dispatch .proc-col {
+      display: none;
+    }
+
+    body.view-dispatch .proc-col.has-recorded {
+      display: flex;
+    }
+
+    body.view-dispatch .action-btn {
+      cursor: default;
+      opacity: 1 !important;
+      animation: none !important;
+    }
+
+    body.view-dispatch .action-btn:active {
+      transform: none;
+    }
+
     #flash-overlay {
       position: fixed;
       inset: 0;
@@ -51,40 +81,197 @@
       border-radius: 12px;
       padding: 8px 12px;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #f8fafc;
     }
 
     .now-date {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       color: var(--muted);
+    }
+
+    .sync-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .sync-badge.ok {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .sync-badge.warn {
+      background: rgba(250, 204, 21, 0.18);
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
+    .sync-badge.err {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.5);
     }
 
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
-    .copy-log-btn {
-      background: #0284c7;
-      color: #fff;
-      border: 1px solid #38bdf8;
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .reset-all-btn {
+    .btn-sm {
       background: #334155;
       color: #f8fafc;
       border: 1px solid #475569;
       border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 0.78rem;
+      padding: 6px 10px;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .btn-sm:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .btn-sm.next-run-btn {
+      background: #0f766e;
+      border-color: #2dd4bf;
+      color: #fff;
+    }
+
+    .btn-sm.locked-btn {
+      background: #b45309;
+      border-color: #fbbf24;
+      color: #fff;
+    }
+
+    .btn-sm.danger-btn {
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
+    body:not(.is-locked) #lock-toggle-btn {
+      display: none;
+    }
+
+    .case-nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .case-nav-info {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    .case-nav-info.is-past {
+      color: #cbd5e1;
+    }
+
+    .case-nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .lock-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    body.is-locked .lock-banner,
+    body.is-viewing-past .lock-banner {
+      display: flex;
+    }
+
+    body.is-viewing-past .lock-banner {
+      background: rgba(100, 116, 139, 0.22);
+      border-color: #64748b;
+      color: #cbd5e1;
+    }
+
+    body.is-locked .milestone-row,
+    body.is-locked .ms-edit-btn,
+    body.is-locked .ms-cancel-btn,
+    body.is-locked .action-btn,
+    body.is-locked .col-log-del,
+    body.is-locked .next-run-btn {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    body.is-locked .milestone-row:active,
+    body.is-locked .action-btn:active {
+      transform: none;
+    }
+
+    .past-date-header {
+      display: none;
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border: 2px solid #fbbf24;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 1.12rem;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.06em;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    body.is-viewing-past .past-date-header {
+      display: block;
+    }
+
+    body.is-viewing-past .main-clock-box {
+      display: none;
     }
 
     .milestones {
@@ -105,6 +292,22 @@
     }
 
     .milestone-row.locked {
+      cursor: default;
+    }
+
+    body:not(.is-viewing-past) .milestone-row[data-ms-group="run"] {
+      border: 2px solid #22d3ee;
+      background: rgba(34, 211, 238, 0.08);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.14);
+    }
+
+    body:not(.is-viewing-past) .milestone-row[data-ms-group="run"].locked {
+      border: 2px solid #38bdf8;
+      background: rgba(34, 197, 94, 0.16);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.24);
+    }
+
+    .milestone-row.locked {
       border-color: #22c55e;
       background: rgba(34, 197, 94, 0.14);
     }
@@ -122,6 +325,11 @@
       background: #475569;
     }
 
+    body:not(.is-viewing-past) .milestone-row[data-ms-group="run"]:not(.locked) .ms-badge {
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+
     .milestone-row.locked .ms-badge {
       background: #22c55e;
       box-shadow: 0 0 8px #22c55e;
@@ -135,7 +343,7 @@
     .ms-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .ms-time {
@@ -143,81 +351,115 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: var(--muted);
+      min-height: 1.35rem;
     }
 
     .milestone-row.locked .ms-time {
       color: #4ade80;
     }
 
-    .ms-clear {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 0.72rem;
+    .ms-edit-btn {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1.5px solid #38bdf8;
+      color: #e0f2fe;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
       display: none;
+      cursor: pointer;
+      line-height: 1.1;
+      white-space: nowrap;
     }
 
-    .milestone-row.locked .ms-clear {
+    .ms-cancel-btn {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1.5px solid #f87171;
+      color: #fecaca;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: none;
+      cursor: pointer;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .milestone-row.locked .ms-edit-btn,
+    .milestone-row.locked .ms-cancel-btn {
       display: inline-block;
     }
 
-    /* 目立つメイン時計 */
-    .main-clock-box {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-      border: 2px solid #38bdf8;
-      border-radius: 16px;
-      padding: 12px 16px;
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    body.is-viewing-past .ms-edit-btn {
+      display: inline-block !important;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1.5px solid #38bdf8;
+      color: #e0f2fe;
+      cursor: pointer;
+      opacity: 1;
     }
 
-    .main-clock-caption {
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      color: #7dd3fc;
-      margin-bottom: 2px;
+    body.is-viewing-past .ms-cancel-btn {
+      display: none !important;
+    }
+
+    body.is-locked .ms-edit-btn,
+    body.is-locked .ms-cancel-btn,
+    body.is-locked .col-log-del,
+    body.is-viewing-past .col-log-del {
+      display: none !important;
+    }
+
+    .main-clock-box {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #0284c7;
+      border: 2px solid #7dd3fc;
+      border-radius: 14px;
+      padding: 5px 14px;
     }
 
     .now-clock {
-      font-size: 2.75rem;
+      font-size: 3.35rem;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.06em;
       color: #ffffff;
-      text-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
-      line-height: 1.05;
+      line-height: 1.0;
       text-align: center;
     }
 
-    /* 2列×2段グリッド配置（上段：ショック・薬剤 / 下段：挿管・輸液） */
     .actions-grid {
       flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 4px 2px 10px;
+    }
+
+    .actions-row {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
-      gap: 12px 10px;
-      padding: 6px 2px 18px;
+      gap: 10px;
     }
 
     .proc-col {
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .action-btn {
       position: relative;
       width: 100%;
       border: none;
-      border-radius: 16px;
-      padding: 14px 8px;
+      border-radius: 14px;
+      padding: 7px 8px;
       color: #ffffff;
       font-weight: 800;
       cursor: pointer;
@@ -225,7 +467,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 4px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       transition: transform 0.08s ease;
     }
@@ -238,7 +480,7 @@
       content: "";
       position: absolute;
       inset: -4px;
-      border-radius: 20px;
+      border-radius: 18px;
       border: 3px solid transparent;
       opacity: 0;
       pointer-events: none;
@@ -247,27 +489,6 @@
     .btn-shock {
       background: linear-gradient(135deg, #dc2626, #991b1b);
       border: 1.5px solid #f87171;
-    }
-
-    /* ショック3回以上到達時のより目立つ継続点滅 */
-    .btn-shock.is-alert-blink {
-      border: 3px solid #fef08a;
-      animation: shockAlertBlink 0.45s infinite alternate;
-    }
-
-    @keyframes shockAlertBlink {
-      0% {
-        background: linear-gradient(135deg, #b91c1c, #7f1d1d);
-        box-shadow: 0 0 8px rgba(254, 240, 138, 0.45), 0 0 14px rgba(220, 38, 38, 0.55);
-        transform: scale(0.99);
-        filter: brightness(0.95);
-      }
-      100% {
-        background: linear-gradient(135deg, #ff3b30, #dc2626);
-        box-shadow: 0 0 28px rgba(254, 240, 138, 1), 0 0 44px rgba(255, 59, 48, 1);
-        transform: scale(1.03);
-        filter: brightness(1.38);
-      }
     }
 
     .btn-fluid {
@@ -322,71 +543,55 @@
     }
 
     .action-title {
-      font-size: 1.18rem;
+      font-size: 1.15rem;
       letter-spacing: 0.04em;
       white-space: nowrap;
+      line-height: 1.15;
     }
 
     .action-stats {
       display: flex;
       align-items: center;
-      gap: 9px;
-      font-size: 1.12rem;
+      gap: 10px;
+      font-size: 1.48rem;
       font-weight: 900;
-      background: rgba(0, 0, 0, 0.36);
-      padding: 5px 11px;
+      background: rgba(0, 0, 0, 0.42);
+      padding: 3px 12px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      line-height: 1.1;
     }
 
-    /* 経過時間超過時の派手な点滅 */
-    .action-elapsed.is-elapsed-alert {
+    .action-count.is-count-blink {
       padding: 1px 7px;
-      border-radius: 999px;
+      border-radius: 8px;
+      color: #ffffff;
+      animation: overdueElapsedBlink 0.42s infinite alternate;
     }
 
-    #elapsed-shock.is-elapsed-alert {
-      border: 2px solid #fef08a;
-      animation: elapsedLoudBlinkShock 0.42s infinite alternate;
+    .action-elapsed.is-overdue-blink {
+      padding: 1px 7px;
+      border-radius: 8px;
+      color: #ffffff;
+      animation: overdueElapsedBlink 0.42s infinite alternate;
     }
 
-    #elapsed-drug.is-elapsed-alert {
-      border: 2px solid #fef08a;
-      animation: elapsedLoudBlinkDrug 0.42s infinite alternate;
-    }
-
-    @keyframes elapsedLoudBlinkShock {
+    @keyframes overdueElapsedBlink {
       0% {
-        background: #7f1d1d;
+        background: rgba(127, 29, 29, 0.92);
         color: #fef08a;
-        box-shadow: 0 0 8px rgba(254, 240, 138, 0.5);
-        transform: scale(0.97);
+        box-shadow: 0 0 6px rgba(254, 240, 138, 0.4);
+        transform: scale(0.98);
       }
       100% {
-        background: #ff2e2e;
+        background: #ff2a2a;
         color: #ffffff;
-        box-shadow: 0 0 22px rgba(254, 240, 138, 1), 0 0 32px rgba(255, 46, 46, 1);
+        box-shadow: 0 0 20px rgba(255, 230, 100, 1), 0 0 32px rgba(255, 42, 42, 0.95);
         transform: scale(1.08);
       }
     }
 
-    @keyframes elapsedLoudBlinkDrug {
-      0% {
-        background: #064e3b;
-        color: #fef08a;
-        box-shadow: 0 0 8px rgba(254, 240, 138, 0.5);
-        transform: scale(0.97);
-      }
-      100% {
-        background: #10b981;
-        color: #ffffff;
-        box-shadow: 0 0 22px rgba(254, 240, 138, 1), 0 0 32px rgba(52, 211, 153, 1);
-        transform: scale(1.08);
-      }
-    }
-
-    /* 各ボタン下の履歴（最大30件表示） */
     .col-log {
       display: flex;
       flex-direction: column;
@@ -402,134 +607,920 @@
       background: rgba(30, 41, 59, 0.88);
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 6px 8px;
-      font-size: 0.9rem;
+      padding: 6px 6px 6px 7px;
+      font-size: 1.02rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
+      font-weight: 900;
       font-variant-numeric: tabular-nums;
-      color: var(--text);
+      color: #ffffff;
+      line-height: 1.05;
       white-space: nowrap;
+    }
+
+    .col-log-text {
+      letter-spacing: -0.02em;
     }
 
     .col-log-del {
       background: transparent;
       border: none;
       color: #64748b;
-      font-size: 0.85rem;
-      padding: 0 2px;
+      font-size: 0.78rem;
+      padding: 0 1px;
       cursor: pointer;
+      line-height: 1;
+    }
+
+    body.is-viewing-past .next-run-btn,
+    body.is-viewing-past #lock-toggle-btn {
+      background: #1e293b !important;
+      border-color: #475569 !important;
+      color: #64748b !important;
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    body.is-viewing-past .milestone-row,
+    body.is-viewing-past .milestone-row.locked {
+      background: #18202c;
+      border-color: #475569;
+      box-shadow: none;
+      cursor: default;
+      opacity: 1;
+    }
+
+    body.is-viewing-past .milestone-row .ms-badge,
+    body.is-viewing-past .milestone-row.locked .ms-badge {
+      background: #64748b;
+      box-shadow: none;
+    }
+
+    body.is-viewing-past .ms-label {
+      color: #94a3b8;
+    }
+
+    body.is-viewing-past .ms-time,
+    body.is-viewing-past .milestone-row.locked .ms-time {
+      color: #94a3b8;
+    }
+
+    body.is-viewing-past .action-btn,
+    body.is-viewing-past .btn-shock,
+    body.is-viewing-past .btn-drug,
+    body.is-viewing-past .btn-fluid,
+    body.is-viewing-past .btn-intubation {
+      background: #1e293b !important;
+      border: 1.5px solid #475569 !important;
+      color: #94a3b8 !important;
+      box-shadow: none !important;
+      animation: none !important;
+      filter: none !important;
+      transform: none !important;
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    body.is-viewing-past .action-stats {
+      background: rgba(15, 23, 42, 0.7);
+      color: #94a3b8;
+    }
+
+    body.is-viewing-past .action-count.is-count-blink,
+    body.is-viewing-past .action-elapsed.is-overdue-blink {
+      animation: none !important;
+      background: transparent !important;
+      color: #94a3b8 !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    body.is-viewing-past .col-log-item {
+      background: #18202c;
+      border-color: #475569;
+      color: #94a3b8;
+    }
+
+    .bottom-utility-bar {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .btn-subtle-settings {
+      background: transparent;
+      border: 1px solid rgba(71, 85, 105, 0.55);
+      color: #64748b;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      max-height: 85dvh;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .field-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .text-input {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
+    }
+
+    .modal-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hms-adjust-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .hms-unit-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hms-unit-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    .hms-step-btn {
+      width: 100%;
+      background: #334155;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 7px 0;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .hms-step-btn:active {
+      background: #0284c7;
+    }
+
+    .hms-num-input {
+      width: 100%;
+      text-align: center;
+      background: #1e293b;
+      border: 1.5px solid #38bdf8;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 1.25rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hms-preview-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hms-duration-preview {
+      color: #4ade80;
+    }
+
+    .case-list-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 2px;
+      max-height: 56dvh;
+    }
+
+    .case-list-item {
+      width: 100%;
+      text-align: left;
+      background: var(--card-inner);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .case-list-item.is-selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .case-list-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .case-tag {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    .case-tag.current {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .case-list-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #cbd5e1;
+      flex-wrap: wrap;
+    }
+
+    .case-duration {
+      color: #4ade80;
+      font-weight: 900;
     }
   </style>
 </head>
-<body>
+<body class="is-locked" translate="no">
   <div id="flash-overlay"></div>
 
   <div class="top-bar">
-    <div class="now-date" id="now-date">----/--/--</div>
+    <div class="top-left">
+      <span class="app-title">救急出動動態管理アプリ</span>
+      <span class="now-date" id="now-date">----/--/--</span>
+      <span class="sync-badge" id="sync-badge">ローカル保存</span>
+    </div>
     <div class="top-actions">
-      <button type="button" class="copy-log-btn" onclick="copyLogs()">履歴コピー</button>
-      <button type="button" class="reset-all-btn" onclick="resetAll()">全リセット</button>
+      <button type="button" class="btn-sm locked-btn" id="lock-toggle-btn" onclick="toggleLockMode()">🔒 ロック中</button>
+      <button type="button" class="btn-sm next-run-btn" onclick="startNextRun()">次の出動</button>
     </div>
   </div>
+
+  <div class="case-nav-bar">
+    <span class="case-nav-info" id="case-nav-info">現在の出動（過去保存: 0 / 50現場）</span>
+    <div class="case-nav-actions">
+      <button type="button" class="btn-sm" onclick="openCaseListModal()">一覧から選択</button>
+      <button type="button" class="btn-sm" id="prev-case-btn" onclick="stepHistory(-1)">◀ 前の現場</button>
+      <button type="button" class="btn-sm" id="next-case-btn" onclick="stepHistory(1)">次の現場 ▶</button>
+      <button type="button" class="btn-sm danger-btn" id="delete-past-btn" onclick="deleteCurrentPastCase()" style="display:none;">1件削除</button>
+      <button type="button" class="btn-sm primary" id="return-current-btn" onclick="returnToCurrentRun()" style="display:none;">現在の出動へ</button>
+    </div>
+  </div>
+
+  <div class="lock-banner" id="lock-banner">
+    <span id="banner-text">🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">AMBULANCE-01</strong>）</span>
+    <button type="button" class="btn-sm primary" id="banner-unlock-btn" onclick="unlockMode()">ロック解除</button>
+  </div>
+
+  <div class="past-date-header" id="past-date-header">----年--月--日</div>
 
   <div class="milestones" id="milestones-container"></div>
 
   <div class="main-clock-box">
-    <div class="main-clock-caption">CURRENT TIME</div>
     <div class="now-clock" id="now-clock">00:00:00</div>
   </div>
 
-  <div class="actions-grid">
-    <!-- 上段左：ショック -->
-    <div class="proc-col">
-      <button type="button" data-type="shock" class="action-btn btn-shock" onclick="recordAction('shock')">
-        <span class="action-title">⚡ ショック</span>
-        <div class="action-stats">
-          <span id="count-shock" class="action-count">0回</span>
-          <span id="elapsed-shock" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-shock" class="col-log"></div>
+  <div class="actions-grid" id="actions-grid">
+    <div class="actions-row" id="actions-row-upper">
+      <div class="proc-col" data-col-type="shock">
+        <button type="button" data-type="shock" class="action-btn btn-shock" onclick="recordAction('shock')">
+          <span class="action-title">⚡ ショック</span>
+          <div class="action-stats">
+            <span id="count-shock" class="action-count">0回</span>
+            <span id="elapsed-shock" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-shock" class="col-log"></div>
+      </div>
+
+      <div class="proc-col" data-col-type="drug">
+        <button type="button" data-type="drug" class="action-btn btn-drug" onclick="recordAction('drug')">
+          <span class="action-title">💉 薬剤</span>
+          <div class="action-stats">
+            <span id="count-drug" class="action-count">0回</span>
+            <span id="elapsed-drug" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-drug" class="col-log"></div>
+      </div>
     </div>
 
-    <!-- 上段右：薬剤 -->
-    <div class="proc-col">
-      <button type="button" data-type="drug" class="action-btn btn-drug" onclick="recordAction('drug')">
-        <span class="action-title">💉 薬剤</span>
-        <div class="action-stats">
-          <span id="count-drug" class="action-count">0回</span>
-          <span id="elapsed-drug" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-drug" class="col-log"></div>
-    </div>
+    <div class="actions-row" id="actions-row-lower">
+      <div class="proc-col" data-col-type="intubation">
+        <button type="button" data-type="intubation" class="action-btn btn-intubation" onclick="recordAction('intubation')">
+          <span class="action-title">🫁 挿管</span>
+          <div class="action-stats">
+            <span id="count-intubation" class="action-count">0回</span>
+            <span id="elapsed-intubation" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-intubation" class="col-log"></div>
+      </div>
 
-    <!-- 下段左：挿管 -->
-    <div class="proc-col">
-      <button type="button" data-type="intubation" class="action-btn btn-intubation" onclick="recordAction('intubation')">
-        <span class="action-title">🫁 挿管</span>
-        <div class="action-stats">
-          <span id="count-intubation" class="action-count">0回</span>
-          <span id="elapsed-intubation" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-intubation" class="col-log"></div>
+      <div class="proc-col" data-col-type="fluid">
+        <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
+          <span class="action-title">💧 輸液</span>
+          <div class="action-stats">
+            <span id="count-fluid" class="action-count">0回</span>
+            <span id="elapsed-fluid" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-fluid" class="col-log"></div>
+      </div>
     </div>
+  </div>
 
-    <!-- 下段右：輸液 -->
-    <div class="proc-col">
-      <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
-        <span class="action-title">💧 輸液</span>
-        <div class="action-stats">
-          <span id="count-fluid" class="action-count">0回</span>
-          <span id="elapsed-fluid" class="action-elapsed">--:--</span>
+  <div class="bottom-utility-bar">
+    <button type="button" class="btn-subtle-settings" onclick="openSettingsModal()">共有設定</button>
+  </div>
+
+  <div class="modal-backdrop" id="ms-edit-modal" onclick="if(event.target===this) closeMilestoneEditModal()">
+    <div class="modal-card">
+      <h2 class="modal-title" id="ms-edit-title">動態時刻の編集</h2>
+      <p class="modal-hint" id="ms-edit-target-info"></p>
+      <div class="hms-adjust-grid">
+        <div class="hms-unit-box">
+          <span class="hms-unit-label">時（0〜23）</span>
+          <button type="button" class="hms-step-btn" onclick="stepEditHms('h', 1)">＋</button>
+          <input type="number" id="edit-hms-h" class="hms-num-input" min="0" max="23" value="00" onchange="onManualHmsInput()" />
+          <button type="button" class="hms-step-btn" onclick="stepEditHms('h', -1)">－</button>
         </div>
-      </button>
-      <div id="log-fluid" class="col-log"></div>
+        <div class="hms-unit-box">
+          <span class="hms-unit-label">分（0〜59）</span>
+          <button type="button" class="hms-step-btn" onclick="stepEditHms('m', 1)">＋</button>
+          <input type="number" id="edit-hms-m" class="hms-num-input" min="0" max="59" value="00" onchange="onManualHmsInput()" />
+          <button type="button" class="hms-step-btn" onclick="stepEditHms('m', -1)">－</button>
+        </div>
+        <div class="hms-unit-box">
+          <span class="hms-unit-label">秒（0〜59）</span>
+          <button type="button" class="hms-step-btn" onclick="stepEditHms('s', 1)">＋</button>
+          <input type="number" id="edit-hms-s" class="hms-num-input" min="0" max="59" value="00" onchange="onManualHmsInput()" />
+          <button type="button" class="hms-step-btn" onclick="stepEditHms('s', -1)">－</button>
+        </div>
+      </div>
+      <div class="hms-preview-bar">
+        <span>変更後: <strong id="edit-hms-preview">00:00:00</strong></span>
+        <span class="hms-duration-preview" id="edit-duration-preview">所要: --:--:--</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm danger-btn" onclick="clearEditedMilestone()">打刻解除</button>
+        <button type="button" class="btn-sm" onclick="closeMilestoneEditModal()">キャンセル</button>
+        <button type="button" class="btn-sm primary" onclick="saveEditedMilestone()">反映する</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="case-list-modal" onclick="if(event.target===this) closeCaseListModal()">
+    <div class="modal-card">
+      <h2 class="modal-title">出動一覧（現在 ＋ 過去50現場）</h2>
+      <div class="case-list-scroll" id="case-list-container"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" onclick="closeCaseListModal()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-card">
+      <h2 class="modal-title">通信指令室 リアルタイム共有設定</h2>
+      <div>
+        <label class="field-label" for="input-db-url">Firebase Realtime Database URL</label>
+        <input type="url" id="input-db-url" class="text-input" placeholder="https://xxxx-default-rtdb.firebaseio.com" />
+      </div>
+      <div>
+        <label class="field-label" for="input-unit-id">隊ID / チャンネル名</label>
+        <input type="text" id="input-unit-id" class="text-input" placeholder="AMBULANCE-01" />
+      </div>
+      <p class="modal-hint">
+        ・起動時はデフォルトでロックモード（誤操作防止）になります。打刻したいときは「ロック解除」を押してください。<br />
+        ・1出動の処置履歴は件数制限なしでそのまま保存され、「帰署（保存）」打刻または「次の出動」で過去50現場リストへ保存されます。
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" onclick="copyDispatchUrl()">指令室用URLコピー</button>
+        <button type="button" class="btn-sm" onclick="closeSettingsModal()">閉じる</button>
+        <button type="button" class="btn-sm primary" onclick="saveSettings()">保存して接続</button>
+      </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'ems_timestamp_v3';
-    const MAX_COL_LOGS = 30;
-    const SHOCK_ALERT_SEC = 120; // 2分（120秒）超過で点滅
-    const DRUG_ALERT_SEC = 240;  // 4分（240秒）超過で点滅
+    const STORAGE_KEY = 'ems_dispatch_tracker_v2';
+    const QUEUE_KEY = 'ems_dispatch_sync_queue_v2';
+    const CONFIG_KEY = 'ems_dispatch_sync_cfg_v1';
+    const MAX_PAST_CASES = 50;
+    const OVERDUE_SEC_BY_TYPE = {
+      shock: 120,
+      drug: 240
+    };
 
     const MILESTONE_DEFS = [
-      { id: 'dispatch',  label: '出動' },
-      { id: 'arrival',   label: '現着' },
-      { id: 'contact',   label: '接触' },
-      { id: 'departure', label: '現場離脱' },
-      { id: 'hospital',  label: '病院到着' }
+      { id: 'dispatch',          label: '救急出動',     group: 'run' },
+      { id: 'arrival',           label: '現場到着',     group: 'run' },
+      { id: 'contact',           label: '患者接触',     group: 'run' },
+      { id: 'departure',         label: '現場離脱',     group: 'run' },
+      { id: 'hospital',          label: '病院到着',     group: 'run' },
+      { id: 'hospitalDeparture', label: '病院引揚',     group: 'run' },
+      { id: 'returnToStation',   label: '帰署（保存）', group: 'run' }
     ];
 
     const ACTION_DEFS = {
       shock:      { label: 'ショック', flash: 'rgba(239, 68, 68, 0.35)' },
       drug:       { label: '薬剤',     flash: 'rgba(16, 185, 129, 0.35)' },
-      intubation: { label: '挿管',     flash: 'rgba(168, 85, 247, 0.35)' },
-      fluid:      { label: '輸液',     flash: 'rgba(59, 130, 246, 0.35)' }
+      fluid:      { label: '輸液',     flash: 'rgba(59, 130, 246, 0.35)' },
+      intubation: { label: '挿管',     flash: 'rgba(168, 85, 247, 0.35)' }
     };
 
+    function createEmptyRun(savedAt = null) {
+      return {
+        savedAt,
+        milestones: {},
+        milestoneTs: {},
+        logs: [],
+        runDurationMs: null,
+        runDurationText: ''
+      };
+    }
+
     let state = {
-      milestones: {},
-      logs: []
+      current: createEmptyRun(),
+      history: [],
+      updatedAt: 0
     };
+
+    let viewingHistoryIndex = null;
+
+    let editContext = {
+      msId: null,
+      historyIndex: null,
+      baseDate: null,
+      h: 0,
+      m: 0,
+      s: 0
+    };
+
+    let config = {
+      dbUrl: '',
+      unitId: 'AMBULANCE-01',
+      isLocked: true,
+      viewMode: ''
+    };
+
+    let syncQueue = [];
+    let retryTimer = null;
+    let retryDelayMs = 2000;
+    let sseSource = null;
+
+    function isDispatchView() {
+      return config.viewMode === 'dispatch';
+    }
+
+    function formatHmsFromMs(ms) {
+      if (typeof ms !== 'number' || Number.isNaN(ms) || ms < 0) return '';
+      const totalSec = Math.floor(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function formatJapaneseYearMonthDay(ts) {
+      if (!ts || typeof ts !== 'number') return '日付不明';
+      const d = new Date(ts);
+      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+    }
+
+    function getRunReferenceTimestamp(runObj) {
+      if (!runObj) return null;
+      if (runObj.milestoneTs && typeof runObj.milestoneTs.dispatch === 'number') {
+        return runObj.milestoneTs.dispatch;
+      }
+      if (runObj.milestoneTs) {
+        for (const ms of MILESTONE_DEFS) {
+          if (typeof runObj.milestoneTs[ms.id] === 'number') {
+            return runObj.milestoneTs[ms.id];
+          }
+        }
+      }
+      if (Array.isArray(runObj.logs) && runObj.logs.length > 0) {
+        const lastItem = runObj.logs[runObj.logs.length - 1];
+        if (lastItem && typeof lastItem.ts === 'number') return lastItem.ts;
+      }
+      if (typeof runObj.savedAt === 'number') return runObj.savedAt;
+      return null;
+    }
+
+    function syncRunDurationFor(runObj) {
+      if (!runObj || !runObj.milestoneTs) return;
+      const startTs = runObj.milestoneTs.dispatch;
+      const endTs = runObj.milestoneTs.returnToStation;
+      if (typeof startTs === 'number' && typeof endTs === 'number') {
+        const diffMs = Math.max(0, endTs - startTs);
+        runObj.runDurationMs = diffMs;
+        runObj.runDurationText = formatHmsFromMs(diffMs);
+      } else {
+        runObj.runDurationMs = null;
+        runObj.runDurationText = '';
+      }
+    }
+
+    function normalizeRun(raw) {
+      const r = createEmptyRun(raw && raw.savedAt ? raw.savedAt : null);
+      if (raw && typeof raw === 'object') {
+        r.milestones = raw.milestones && typeof raw.milestones === 'object' ? raw.milestones : {};
+        r.milestoneTs = raw.milestoneTs && typeof raw.milestoneTs === 'object' ? raw.milestoneTs : {};
+        r.logs = Array.isArray(raw.logs) ? raw.logs : [];
+        r.runDurationMs = typeof raw.runDurationMs === 'number' ? raw.runDurationMs : null;
+        r.runDurationText = typeof raw.runDurationText === 'string' ? raw.runDurationText : '';
+      }
+      syncRunDurationFor(r);
+      return r;
+    }
+
+    function trimHistory() {
+      if (!Array.isArray(state.history)) {
+        state.history = [];
+        return;
+      }
+      if (state.history.length > MAX_PAST_CASES) {
+        state.history = state.history.slice(0, MAX_PAST_CASES);
+      }
+    }
+
+    function getActiveRun() {
+      if (viewingHistoryIndex !== null && state.history[viewingHistoryIndex]) {
+        return state.history[viewingHistoryIndex];
+      }
+      return state.current;
+    }
+
+    function isPastMode() {
+      return viewingHistoryIndex !== null && Boolean(state.history[viewingHistoryIndex]);
+    }
+
+    function canEditActiveRun() {
+      return !config.isLocked && !isPastMode();
+    }
+
+    function applyLockAndModeUI() {
+      const past = isPastMode();
+      document.body.classList.toggle('is-locked', config.isLocked);
+      document.body.classList.toggle('is-viewing-past', past);
+      document.body.classList.toggle('view-dispatch', isDispatchView());
+
+      const lockBtn = document.getElementById('lock-toggle-btn');
+      if (lockBtn) {
+        lockBtn.classList.toggle('locked-btn', config.isLocked);
+        lockBtn.textContent = config.isLocked ? '🔒 ロック中' : '';
+      }
+
+      const navInfo = document.getElementById('case-nav-info');
+      const prevBtn = document.getElementById('prev-case-btn');
+      const nextBtn = document.getElementById('next-case-btn');
+      const deletePastBtn = document.getElementById('delete-past-btn');
+      const returnBtn = document.getElementById('return-current-btn');
+      const bannerText = document.getElementById('banner-text');
+      const bannerUnlockBtn = document.getElementById('banner-unlock-btn');
+      const pastDateHeader = document.getElementById('past-date-header');
+
+      if (navInfo) {
+        if (past) {
+          navInfo.textContent = `過去現場を表示中（${viewingHistoryIndex + 1} / ${state.history.length}件・動態入力・編集可）`;
+          navInfo.classList.add('is-past');
+        } else {
+          navInfo.textContent = `現在の出動（過去保存: ${state.history.length} / ${MAX_PAST_CASES}現場）`;
+          navInfo.classList.remove('is-past');
+        }
+      }
+
+      if (pastDateHeader) {
+        if (past) {
+          const refTs = getRunReferenceTimestamp(state.history[viewingHistoryIndex]);
+          pastDateHeader.textContent = formatJapaneseYearMonthDay(refTs);
+        } else {
+          pastDateHeader.textContent = '';
+        }
+      }
+
+      if (prevBtn) {
+        const nextIdx = viewingHistoryIndex === null ? 0 : viewingHistoryIndex + 1;
+        prevBtn.disabled = nextIdx >= state.history.length;
+      }
+      if (nextBtn) {
+        nextBtn.disabled = viewingHistoryIndex === null;
+      }
+      if (deletePastBtn) {
+        deletePastBtn.style.display = past ? 'inline-block' : 'none';
+      }
+      if (returnBtn) {
+        returnBtn.style.display = past ? 'inline-block' : 'none';
+      }
+
+      if (bannerText && bannerUnlockBtn) {
+        if (past) {
+          bannerText.innerHTML = `📁 過去現場（${viewingHistoryIndex + 1}件目）を表示中です（編集/入力ボタンから動態入力・編集可 / 隊ID: <strong>${escapeHtml(config.unitId)}</strong>）`;
+          bannerUnlockBtn.style.display = 'none';
+        } else {
+          bannerText.innerHTML = `🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">${escapeHtml(config.unitId)}</strong>）`;
+          bannerUnlockBtn.style.display = 'inline-block';
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function loadConfigAndQuery() {
+      try {
+        const savedCfg = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
+        if (savedCfg.dbUrl) config.dbUrl = savedCfg.dbUrl.replace(/\/+$/, '');
+        if (savedCfg.unitId) config.unitId = savedCfg.unitId;
+      } catch (e) {}
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('db')) config.dbUrl = params.get('db').replace(/\/+$/, '');
+      if (params.get('unit')) config.unitId = params.get('unit');
+      config.viewMode = params.get('view') || '';
+      if (params.get('unlock') === '1') {
+        config.isLocked = false;
+      } else {
+        config.isLocked = true;
+      }
+
+      applyLockAndModeUI();
+    }
+
+    function saveConfigToStorage() {
+      try {
+        localStorage.setItem(CONFIG_KEY, JSON.stringify({
+          dbUrl: config.dbUrl,
+          unitId: config.unitId
+        }));
+      } catch (e) {}
+    }
+
+    function hasAnyRunData(runObj) {
+      if (!runObj) return false;
+      const hasMs = Object.keys(runObj.milestones || {}).length > 0;
+      const hasLogs = Array.isArray(runObj.logs) && runObj.logs.length > 0;
+      return hasMs || hasLogs;
+    }
 
     function loadState() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          state.milestones = parsed.milestones || {};
-          state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+          state.current = normalizeRun(parsed.current || parsed);
+          state.history = Array.isArray(parsed.history) ? parsed.history.map(normalizeRun) : [];
+          state.updatedAt = parsed.updatedAt || 0;
+          trimHistory();
+        }
+        const savedQueue = localStorage.getItem(QUEUE_KEY);
+        if (savedQueue) {
+          const q = JSON.parse(savedQueue);
+          if (Array.isArray(q)) syncQueue = q;
         }
       } catch (e) {}
     }
 
-    function saveState() {
+    function saveStateLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(QUEUE_KEY, JSON.stringify(syncQueue));
       } catch (e) {}
+    }
+
+    function setSyncBadge(text, level) {
+      const el = document.getElementById('sync-badge');
+      el.textContent = text;
+      el.className = 'sync-badge' + (level ? ` ${level}` : '');
+    }
+
+    function getEndpointUrl() {
+      if (!config.dbUrl) return '';
+      const safeUnit = encodeURIComponent(config.unitId || 'AMBULANCE-01');
+      return `${config.dbUrl}/ems_runs/${safeUnit}.json`;
+    }
+
+    function enqueueSync() {
+      syncRunDurationFor(state.current);
+      state.history.forEach(hRun => syncRunDurationFor(hRun));
+      trimHistory();
+      state.updatedAt = Date.now();
+      saveStateLocal();
+
+      if (!config.dbUrl) {
+        setSyncBadge('ローカル保存', '');
+        return;
+      }
+
+      syncQueue.push({
+        queuedAt: Date.now(),
+        payload: {
+          unitId: config.unitId,
+          current: state.current,
+          history: state.history,
+          milestones: state.current.milestones,
+          milestoneTs: state.current.milestoneTs,
+          logs: state.current.logs,
+          runDurationMs: state.current.runDurationMs,
+          runDurationText: state.current.runDurationText,
+          updatedAt: state.updatedAt
+        }
+      });
+      saveStateLocal();
+      flushQueue();
+    }
+
+    async function flushQueue() {
+      if (!config.dbUrl) return;
+      if (syncQueue.length === 0) {
+        setSyncBadge(navigator.onLine ? '同期済み' : '圏外(保存済)', navigator.onLine ? 'ok' : 'warn');
+        return;
+      }
+      if (!navigator.onLine) {
+        setSyncBadge(`圏外・再送待機(${syncQueue.length})`, 'warn');
+        scheduleRetry();
+        return;
+      }
+
+      const latest = syncQueue[syncQueue.length - 1];
+      const endpoint = getEndpointUrl();
+      setSyncBadge('送信中...', 'warn');
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(latest.payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        syncQueue = [];
+        retryDelayMs = 2000;
+        saveStateLocal();
+        setSyncBadge('同期済み', 'ok');
+      } catch (err) {
+        setSyncBadge(`再送待機(${syncQueue.length})`, 'err');
+        scheduleRetry();
+      }
+    }
+
+    function scheduleRetry() {
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => {
+        retryDelayMs = Math.min(15000, Math.round(retryDelayMs * 1.5));
+        flushQueue();
+      }, retryDelayMs);
+    }
+
+    function startRealtimeStream() {
+      if (sseSource) {
+        sseSource.close();
+        sseSource = null;
+      }
+      if (!config.dbUrl) {
+        setSyncBadge('ローカル保存', '');
+        return;
+      }
+
+      flushQueue();
+      const endpoint = getEndpointUrl();
+
+      try {
+        sseSource = new EventSource(endpoint);
+        sseSource.addEventListener('put', (e) => {
+          try {
+            const parsed = JSON.parse(e.data);
+            if (parsed && parsed.data && (!parsed.data.updatedAt || parsed.data.updatedAt >= state.updatedAt)) {
+              applyRemotePayload(parsed.data);
+              setSyncBadge('同期済み', 'ok');
+            }
+          } catch (err) {}
+        });
+        sseSource.addEventListener('patch', (e) => {
+          try {
+            const parsed = JSON.parse(e.data);
+            if (parsed && parsed.data) {
+              applyRemotePayload({ ...state, ...parsed.data });
+              setSyncBadge('同期済み', 'ok');
+            }
+          } catch (err) {}
+        });
+        sseSource.onerror = () => {
+          if (syncQueue.length === 0) {
+            setSyncBadge(navigator.onLine ? '接続待機中' : '圏外', 'warn');
+          }
+        };
+      } catch (err) {
+        setSyncBadge('接続エラー', 'err');
+      }
+    }
+
+    function applyRemotePayload(data) {
+      if (!data || typeof data !== 'object') return;
+      state.current = normalizeRun(data.current || data);
+      state.history = Array.isArray(data.history) ? data.history.map(normalizeRun) : state.history;
+      state.updatedAt = data.updatedAt || Date.now();
+      trimHistory();
+      if (viewingHistoryIndex !== null) {
+        if (state.history.length === 0) {
+          viewingHistoryIndex = null;
+        } else if (viewingHistoryIndex >= state.history.length) {
+          viewingHistoryIndex = state.history.length - 1;
+        }
+      }
+      saveStateLocal();
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
     }
 
     function formatTime(date) {
@@ -547,13 +1538,24 @@
       return `${y}/${m}/${d} (${days[date.getDay()]})`;
     }
 
+    function formatShortDateTime(ts) {
+      if (!ts || typeof ts !== 'number') return '';
+      const d = new Date(ts);
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const da = String(d.getDate()).padStart(2, '0');
+      const h = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mo}/${da} ${h}:${mi}`;
+    }
+
     function getElapsedSec(ts) {
       if (!ts) return null;
       return Math.max(0, Math.floor((Date.now() - ts) / 1000));
     }
 
-    function formatElapsedFromSec(diffSec) {
-      if (diffSec === null || diffSec === undefined) return '--:--';
+    function formatElapsed(ts) {
+      const diffSec = getElapsedSec(ts);
+      if (diffSec === null) return '--:--';
       const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
       const s = String(diffSec % 60).padStart(2, '0');
       return `${m}:${s}`;
@@ -581,62 +1583,272 @@
       if (navigator.vibrate) navigator.vibrate(60);
     }
 
-    function updateElapsedDisplay(type, latestTs) {
-      const elapsedEl = document.getElementById(`elapsed-${type}`);
-      if (!elapsedEl) return;
-
-      const diffSec = getElapsedSec(latestTs);
-      elapsedEl.textContent = formatElapsedFromSec(diffSec);
-
-      if (type === 'shock') {
-        elapsedEl.classList.toggle('is-elapsed-alert', diffSec !== null && diffSec > SHOCK_ALERT_SEC);
-      } else if (type === 'drug') {
-        elapsedEl.classList.toggle('is-elapsed-alert', diffSec !== null && diffSec > DRUG_ALERT_SEC);
-      } else {
-        elapsedEl.classList.remove('is-elapsed-alert');
-      }
-    }
-
     function updateClockAndElapsed() {
       const now = new Date();
       const timeStr = formatTime(now);
       document.getElementById('now-clock').textContent = timeStr;
       document.getElementById('now-date').textContent = formatDate(now);
 
+      const activeRun = getActiveRun();
+      const past = isPastMode();
+      const dispatchMode = isDispatchView();
+
+      MILESTONE_DEFS.forEach(ms => {
+        const el = document.getElementById(`time-${ms.id}`);
+        if (el) {
+          el.textContent = activeRun.milestones[ms.id] || '';
+        }
+      });
+
       Object.keys(ACTION_DEFS).forEach(type => {
-        const items = state.logs.filter(l => l.type === type);
+        const items = activeRun.logs.filter(l => l.type === type);
         const latestTs = items.length > 0 ? items[0].ts : null;
-        updateElapsedDisplay(type, latestTs);
+        const elapsedEl = document.getElementById(`elapsed-${type}`);
+        if (elapsedEl) {
+          if (past || dispatchMode) {
+            elapsedEl.textContent = '--:--';
+            elapsedEl.classList.remove('is-overdue-blink');
+          } else {
+            const diffSec = getElapsedSec(latestTs);
+            elapsedEl.textContent = formatElapsed(latestTs);
+            const threshold = OVERDUE_SEC_BY_TYPE[type];
+            const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
+            elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
+          }
+        }
       });
     }
 
-    function toggleMilestone(id) {
-      if (state.milestones[id]) {
-        delete state.milestones[id];
-        saveState();
-        render();
-        return;
-      }
-      const now = new Date();
-      const nowStr = formatTime(now);
-      state.milestones[id] = nowStr;
-      triggerFeedback('rgba(34, 197, 94, 0.35)', null);
-      saveState();
-      render();
+    function archiveCurrentRunToHistory() {
+      if (!hasAnyRunData(state.current)) return false;
+      syncRunDurationFor(state.current);
+      const snapshot = normalizeRun({
+        ...state.current,
+        savedAt: Date.now(),
+        milestones: { ...state.current.milestones },
+        milestoneTs: { ...state.current.milestoneTs },
+        logs: [...state.current.logs]
+      });
+      state.history.unshift(snapshot);
+      trimHistory();
+      state.current = createEmptyRun();
+      viewingHistoryIndex = null;
+      return true;
     }
 
-    function clearMilestone(e, id) {
-      e.stopPropagation();
-      delete state.milestones[id];
-      saveState();
+    function onMilestoneRowClick(event, id) {
+      if (isPastMode()) {
+        return;
+      }
+      if (!canEditActiveRun()) return;
+      if (state.current.milestones[id]) {
+        return;
+      }
+      recordMilestoneNow(id);
+    }
+
+    function recordMilestoneNow(id) {
+      if (!canEditActiveRun()) return;
+      if (state.current.milestones[id]) return;
+
+      const now = new Date();
+      const nowStr = formatTime(now);
+      state.current.milestones[id] = nowStr;
+      state.current.milestoneTs[id] = now.getTime();
+      syncRunDurationFor(state.current);
+      triggerFeedback('rgba(34, 197, 94, 0.35)', null);
+
+      if (id === 'returnToStation') {
+        archiveCurrentRunToHistory();
+      }
+
+      applyLockAndModeUI();
       render();
+      updateClockAndElapsed();
+      enqueueSync();
+    }
+
+    function cancelMilestone(e, id) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (!canEditActiveRun()) return;
+      if (!state.current.milestones[id]) return;
+
+      delete state.current.milestones[id];
+      delete state.current.milestoneTs[id];
+      syncRunDurationFor(state.current);
+      render();
+      updateClockAndElapsed();
+      enqueueSync();
+    }
+
+    function parseHmsParts(hmsStr, fallbackTs) {
+      if (typeof hmsStr === 'string' && /^\d{1,2}:\d{2}:\d{2}$/.test(hmsStr.trim())) {
+        const parts = hmsStr.trim().split(':').map(n => parseInt(n, 10));
+        return {
+          h: Math.min(23, Math.max(0, parts[0] || 0)),
+          m: Math.min(59, Math.max(0, parts[1] || 0)),
+          s: Math.min(59, Math.max(0, parts[2] || 0))
+        };
+      }
+      const d = new Date(typeof fallbackTs === 'number' ? fallbackTs : Date.now());
+      return { h: d.getHours(), m: d.getMinutes(), s: d.getSeconds() };
+    }
+
+    function buildTsWithHms(baseDate, h, m, s) {
+      const d = new Date(baseDate ? baseDate.getTime() : Date.now());
+      d.setHours(h, m, s, 0);
+      return d.getTime();
+    }
+
+    function formatHmsFromParts(h, m, s) {
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getMilestoneDisplayLabel(msDef, isPast) {
+      if (isPast && msDef.id === 'returnToStation') {
+        return '帰署';
+      }
+      return msDef.label;
+    }
+
+    function openMilestoneEditModal(e, msId) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      const past = isPastMode();
+      if (!past && config.isLocked) return;
+
+      const targetRun = past ? state.history[viewingHistoryIndex] : state.current;
+      const msDef = MILESTONE_DEFS.find(item => item.id === msId);
+      if (!targetRun || !msDef) return;
+      const msLabel = getMilestoneDisplayLabel(msDef, past);
+
+      const existingStr = targetRun.milestones[msId];
+      const existingTs = targetRun.milestoneTs ? targetRun.milestoneTs[msId] : null;
+      const refTs = existingTs || getRunReferenceTimestamp(targetRun) || Date.now();
+      let parts;
+      if (existingStr) {
+        parts = parseHmsParts(existingStr, refTs);
+      } else if (past) {
+        const now = new Date();
+        parts = { h: now.getHours(), m: now.getMinutes(), s: now.getSeconds() };
+      } else {
+        parts = { h: 0, m: 0, s: 0 };
+      }
+
+      editContext = {
+        msId,
+        historyIndex: past ? viewingHistoryIndex : null,
+        baseDate: new Date(refTs),
+        h: parts.h,
+        m: parts.m,
+        s: parts.s
+      };
+
+      document.getElementById('ms-edit-title').textContent = `${msLabel} の時刻${existingStr ? '調整' : '入力'}`;
+      document.getElementById('ms-edit-target-info').textContent = past
+        ? `対象: 過去 #${viewingHistoryIndex + 1}（${formatJapaneseYearMonthDay(refTs)}）`
+        : '対象: 現在の出動';
+
+      syncEditModalInputs();
+      document.getElementById('ms-edit-modal').classList.add('open');
+    }
+
+    function closeMilestoneEditModal() {
+      document.getElementById('ms-edit-modal').classList.remove('open');
+      editContext.msId = null;
+    }
+
+    function syncEditModalInputs() {
+      document.getElementById('edit-hms-h').value = String(editContext.h).padStart(2, '0');
+      document.getElementById('edit-hms-m').value = String(editContext.m).padStart(2, '0');
+      document.getElementById('edit-hms-s').value = String(editContext.s).padStart(2, '0');
+      document.getElementById('edit-hms-preview').textContent = formatHmsFromParts(editContext.h, editContext.m, editContext.s);
+
+      const targetRun = editContext.historyIndex !== null
+        ? state.history[editContext.historyIndex]
+        : state.current;
+      const editedTs = buildTsWithHms(editContext.baseDate, editContext.h, editContext.m, editContext.s);
+      const msTsMap = { ...(targetRun.milestoneTs || {}), [editContext.msId]: editedTs };
+
+      if (typeof msTsMap.dispatch === 'number' && typeof msTsMap.returnToStation === 'number') {
+        const diffMs = Math.max(0, msTsMap.returnToStation - msTsMap.dispatch);
+        document.getElementById('edit-duration-preview').textContent = `所要: ${formatHmsFromMs(diffMs)}`;
+      } else {
+        document.getElementById('edit-duration-preview').textContent = '所要: --:--:--';
+      }
+    }
+
+    function stepEditHms(unit, delta) {
+      let totalSec = editContext.h * 3600 + editContext.m * 60 + editContext.s;
+      const stepSec = unit === 'h' ? 3600 : (unit === 'm' ? 60 : 1);
+      const daySec = 86400;
+      totalSec = (totalSec + delta * stepSec) % daySec;
+      if (totalSec < 0) totalSec += daySec;
+
+      editContext.h = Math.floor(totalSec / 3600);
+      editContext.m = Math.floor((totalSec % 3600) / 60);
+      editContext.s = totalSec % 60;
+      syncEditModalInputs();
+    }
+
+    function onManualHmsInput() {
+      const rawH = parseInt(document.getElementById('edit-hms-h').value, 10);
+      const rawM = parseInt(document.getElementById('edit-hms-m').value, 10);
+      const rawS = parseInt(document.getElementById('edit-hms-s').value, 10);
+
+      editContext.h = Number.isNaN(rawH) ? 0 : Math.min(23, Math.max(0, rawH));
+      editContext.m = Number.isNaN(rawM) ? 0 : Math.min(59, Math.max(0, rawM));
+      editContext.s = Number.isNaN(rawS) ? 0 : Math.min(59, Math.max(0, rawS));
+      syncEditModalInputs();
+    }
+
+    function saveEditedMilestone() {
+      if (!editContext.msId) return;
+      onManualHmsInput();
+
+      const targetRun = editContext.historyIndex !== null
+        ? state.history[editContext.historyIndex]
+        : state.current;
+      if (!targetRun) return;
+
+      const hmsStr = formatHmsFromParts(editContext.h, editContext.m, editContext.s);
+      const tsVal = buildTsWithHms(editContext.baseDate, editContext.h, editContext.m, editContext.s);
+
+      targetRun.milestones[editContext.msId] = hmsStr;
+      targetRun.milestoneTs[editContext.msId] = tsVal;
+      syncRunDurationFor(targetRun);
+
+      closeMilestoneEditModal();
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+      enqueueSync();
+    }
+
+    function clearEditedMilestone() {
+      if (!editContext.msId) return;
+      const targetRun = editContext.historyIndex !== null
+        ? state.history[editContext.historyIndex]
+        : state.current;
+      if (!targetRun) return;
+
+      delete targetRun.milestones[editContext.msId];
+      delete targetRun.milestoneTs[editContext.msId];
+      syncRunDurationFor(targetRun);
+
+      closeMilestoneEditModal();
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+      enqueueSync();
     }
 
     function recordAction(type) {
+      if (isDispatchView()) return;
+      if (!canEditActiveRun()) return;
       const now = new Date();
       const nowStr = formatTime(now);
       const def = ACTION_DEFS[type];
-      state.logs.unshift({
+      state.current.logs.unshift({
         id: Date.now() + Math.random(),
         ts: now.getTime(),
         type: type,
@@ -644,103 +1856,314 @@
         time: nowStr
       });
       triggerFeedback(def.flash, type);
-      saveState();
       render();
+      updateClockAndElapsed();
+      enqueueSync();
     }
 
     function deleteLog(id) {
-      state.logs = state.logs.filter(item => item.id !== id);
-      saveState();
+      if (isDispatchView()) return;
+      if (!canEditActiveRun()) return;
+      state.current.logs = state.current.logs.filter(item => item.id !== id);
       render();
+      updateClockAndElapsed();
+      enqueueSync();
     }
 
-    function resetAll() {
-      if (!confirm('すべての時刻と履歴をリセットしますか？')) return;
-      state = { milestones: {}, logs: [] };
-      saveState();
+    function startNextRun() {
+      if (!canEditActiveRun()) return;
+      if (!hasAnyRunData(state.current)) {
+        alert('現在の出動データが空のため、次の出動へ進む必要はありません。');
+        return;
+      }
+      if (!confirm('現在の出動を過去50現場リストに保存し、次の出動（新規）へ進みますか？')) return;
+
+      archiveCurrentRunToHistory();
+
+      applyLockAndModeUI();
       render();
+      updateClockAndElapsed();
+      enqueueSync();
     }
 
-    function copyLogs() {
-      const lines = [];
-      MILESTONE_DEFS.forEach(ms => {
-        if (state.milestones[ms.id]) {
-          lines.push(`${ms.label}: ${state.milestones[ms.id]}`);
+    function stepHistory(delta) {
+      if (state.history.length === 0) return;
+      if (viewingHistoryIndex === null) {
+        if (delta < 0) {
+          viewingHistoryIndex = 0;
         }
-      });
-      const actionLogs = state.logs.filter(item => item.type !== 'ms');
-      if (lines.length > 0 && actionLogs.length > 0) {
-        lines.push('---');
-      }
-      [...actionLogs].reverse().forEach(item => {
-        lines.push(`${item.time} ${item.label}`);
-      });
-
-      const text = lines.join('\n') || '記録なし';
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text)
-          .then(() => alert('タイムスタンプ履歴をコピーしました'))
-          .catch(() => alert(text));
       } else {
-        alert(text);
+        const nextIdx = viewingHistoryIndex - delta;
+        if (nextIdx < 0) {
+          viewingHistoryIndex = null;
+        } else if (nextIdx < state.history.length) {
+          viewingHistoryIndex = nextIdx;
+        }
       }
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+    }
+
+    function deleteCurrentPastCase() {
+      if (!isPastMode()) return;
+      const targetNo = viewingHistoryIndex + 1;
+      if (!confirm(`表示中の過去現場（${targetNo}件目）を1件削除しますか？`)) return;
+
+      state.history.splice(viewingHistoryIndex, 1);
+      if (state.history.length === 0) {
+        viewingHistoryIndex = null;
+      } else if (viewingHistoryIndex >= state.history.length) {
+        viewingHistoryIndex = state.history.length - 1;
+      }
+
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+      enqueueSync();
+    }
+
+    function selectCaseFromList(historyIdx) {
+      if (historyIdx === null) {
+        viewingHistoryIndex = null;
+      } else if (historyIdx >= 0 && historyIdx < state.history.length) {
+        viewingHistoryIndex = historyIdx;
+      }
+      closeCaseListModal();
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+    }
+
+    function returnToCurrentRun() {
+      viewingHistoryIndex = null;
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+    }
+
+    function buildCaseSummaryItem(runObj, historyIdx) {
+      const isCurrent = historyIdx === null;
+      const isSelected = viewingHistoryIndex === historyIdx;
+      const startText = runObj.milestones.dispatch || '--:--:--';
+      const endText = runObj.milestones.returnToStation || '--:--:--';
+      const durationText = runObj.runDurationText || '未完了';
+      const actionCount = Array.isArray(runObj.logs) ? runObj.logs.length : 0;
+      const dateRef = getRunReferenceTimestamp(runObj);
+      const dateLabel = formatShortDateTime(dateRef);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'case-list-item' + (isSelected ? ' is-selected' : '');
+      btn.onclick = () => selectCaseFromList(historyIdx);
+
+      const titleLabel = isCurrent ? '現在の出動' : `過去 #${historyIdx + 1}`;
+      const badgeText = isCurrent ? '進行中 / 最新' : (dateLabel || '保存済み');
+      const returnLabel = isCurrent ? '帰署（保存）' : '帰署';
+
+      btn.innerHTML = `
+        <div class="case-list-top">
+          <span>${titleLabel}</span>
+          <span class="case-tag ${isCurrent ? 'current' : ''}">${escapeHtml(badgeText)}</span>
+        </div>
+        <div class="case-list-meta">
+          <span>出動 ${escapeHtml(startText)} → ${escapeHtml(returnLabel)} ${escapeHtml(endText)}</span>
+          <span class="case-duration">所要: ${escapeHtml(durationText)}</span>
+        </div>
+        <div class="case-list-meta">
+          <span>処置記録: ${actionCount}件</span>
+          <span>${isSelected ? '表示中' : 'タップで表示'}</span>
+        </div>
+      `;
+      return btn;
+    }
+
+    function openCaseListModal() {
+      const container = document.getElementById('case-list-container');
+      container.innerHTML = '';
+      container.appendChild(buildCaseSummaryItem(state.current, null));
+      state.history.forEach((item, idx) => {
+        container.appendChild(buildCaseSummaryItem(item, idx));
+      });
+      document.getElementById('case-list-modal').classList.add('open');
+    }
+
+    function closeCaseListModal() {
+      document.getElementById('case-list-modal').classList.remove('open');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('input-db-url').value = config.dbUrl;
+      document.getElementById('input-unit-id').value = config.unitId;
+      document.getElementById('settings-modal').classList.add('open');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.remove('open');
+    }
+
+    function saveSettings() {
+      config.dbUrl = document.getElementById('input-db-url').value.trim().replace(/\/+$/, '');
+      config.unitId = document.getElementById('input-unit-id').value.trim() || 'AMBULANCE-01';
+      saveConfigToStorage();
+      applyLockAndModeUI();
+      closeSettingsModal();
+      startRealtimeStream();
+    }
+
+    function buildDispatchUrl() {
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const params = new URLSearchParams();
+      params.set('unit', config.unitId || 'AMBULANCE-01');
+      params.set('view', 'dispatch');
+      if (config.dbUrl) {
+        params.set('db', config.dbUrl.replace(/\/+$/, ''));
+      }
+      return `${baseUrl}?${params.toString()}`;
+    }
+
+    function copyDispatchUrl() {
+      const shareUrl = buildDispatchUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl)
+          .then(() => alert('指令室用URLをコピーしました'))
+          .catch(() => prompt('指令室用URLをコピーしてください:', shareUrl));
+      } else {
+        prompt('指令室用URLをコピーしてください:', shareUrl);
+      }
+    }
+
+    function toggleLockMode() {
+      if (isPastMode()) return;
+      config.isLocked = !config.isLocked;
+      applyLockAndModeUI();
+    }
+
+    function unlockMode() {
+      if (isPastMode()) return;
+      config.isLocked = false;
+      applyLockAndModeUI();
     }
 
     function render() {
+      const activeRun = getActiveRun();
+      const past = isPastMode();
+      const dispatchMode = isDispatchView();
       const container = document.getElementById('milestones-container');
       container.innerHTML = '';
 
       MILESTONE_DEFS.forEach(ms => {
-        const lockedTime = state.milestones[ms.id];
+        const lockedTime = activeRun.milestones[ms.id];
+        const displayLabel = getMilestoneDisplayLabel(ms, past);
         const row = document.createElement('div');
         row.className = 'milestone-row' + (lockedTime ? ' locked' : '');
-        row.onclick = () => toggleMilestone(ms.id);
+        row.dataset.msId = ms.id;
+        row.dataset.msGroup = ms.group || '';
+        row.onclick = (e) => onMilestoneRowClick(e, ms.id);
 
         row.innerHTML = `
           <div class="ms-left">
             <span class="ms-badge"></span>
-            <span class="ms-label">${ms.label}</span>
+            <span class="ms-label">${escapeHtml(displayLabel)}</span>
           </div>
           <div class="ms-right">
-            <span class="ms-time" id="time-${ms.id}">${lockedTime || '--:--:--'}</span>
-            <button type="button" class="ms-clear" onclick="clearMilestone(event, '${ms.id}')">解除</button>
+            <span class="ms-time" id="time-${ms.id}">${lockedTime || ''}</span>
+            <button type="button" class="ms-edit-btn" onclick="openMilestoneEditModal(event, '${ms.id}')">${lockedTime ? '編集' : '入力'}</button>
+            <button type="button" class="ms-cancel-btn" onclick="cancelMilestone(event, '${ms.id}')">取消</button>
           </div>
         `;
         container.appendChild(row);
       });
 
+      let recordedActionTypesCount = 0;
+      let upperRecordedCount = 0;
+      let lowerRecordedCount = 0;
+
       Object.keys(ACTION_DEFS).forEach(type => {
-        const items = state.logs.filter(l => l.type === type);
+        const items = activeRun.logs.filter(l => l.type === type);
+        const hasRecorded = items.length > 0;
+        if (hasRecorded) {
+          recordedActionTypesCount++;
+          if (type === 'shock' || type === 'drug') upperRecordedCount++;
+          if (type === 'fluid' || type === 'intubation') lowerRecordedCount++;
+        }
+
+        const colEl = document.querySelector(`.proc-col[data-col-type="${type}"]`);
         const countEl = document.getElementById(`count-${type}`);
+        const elapsedEl = document.getElementById(`elapsed-${type}`);
         const colLogEl = document.getElementById(`log-${type}`);
-        const btnEl = document.querySelector(`.action-btn[data-type="${type}"]`);
-        const latestTs = items.length > 0 ? items[0].ts : null;
 
-        if (countEl) countEl.textContent = `${items.length}回`;
-        updateElapsedDisplay(type, latestTs);
+        if (colEl) {
+          colEl.classList.toggle('has-recorded', hasRecorded);
+        }
 
-        if (type === 'shock' && btnEl) {
-          btnEl.classList.toggle('is-alert-blink', items.length >= 3);
+        if (countEl) {
+          countEl.textContent = `${items.length}回`;
+          if (type === 'shock') {
+            countEl.classList.toggle('is-count-blink', !past && !dispatchMode && items.length >= 3);
+          } else {
+            countEl.classList.remove('is-count-blink');
+          }
+        }
+        if (elapsedEl) {
+          if (past || dispatchMode) {
+            elapsedEl.textContent = '--:--';
+            elapsedEl.classList.remove('is-overdue-blink');
+          } else {
+            const diffSec = getElapsedSec(items.length > 0 ? items[0].ts : null);
+            elapsedEl.textContent = formatElapsed(items.length > 0 ? items[0].ts : null);
+            const threshold = OVERDUE_SEC_BY_TYPE[type];
+            const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
+            elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
+          }
         }
 
         if (colLogEl) {
           colLogEl.innerHTML = '';
-          items.slice(0, MAX_COL_LOGS).forEach((item, idx) => {
+          items.forEach((item, idx) => {
             const line = document.createElement('div');
             line.className = 'col-log-item';
             line.innerHTML = `
-              <span>#${items.length - idx} ${item.time}</span>
+              <span class="col-log-text">#${items.length - idx} ${item.time}</span>
               <button type="button" class="col-log-del" onclick="deleteLog(${item.id})">✕</button>
             `;
             colLogEl.appendChild(line);
           });
         }
       });
+
+      const upperRowEl = document.getElementById('actions-row-upper');
+      const lowerRowEl = document.getElementById('actions-row-lower');
+      if (upperRowEl) {
+        upperRowEl.classList.toggle('is-empty-row', dispatchMode && upperRecordedCount === 0);
+      }
+      if (lowerRowEl) {
+        lowerRowEl.classList.toggle('is-empty-row', dispatchMode && lowerRecordedCount === 0);
+      }
+
+      const actionsGridEl = document.getElementById('actions-grid');
+      if (actionsGridEl) {
+        actionsGridEl.classList.toggle('is-empty-dispatch', dispatchMode && recordedActionTypesCount === 0);
+      }
     }
 
+    window.addEventListener('online', () => {
+      flushQueue();
+      startRealtimeStream();
+    });
+
+    window.addEventListener('offline', () => {
+      if (config.dbUrl) {
+        setSyncBadge(`圏外・再送待機(${syncQueue.length})`, 'warn');
+      }
+    });
+
+    loadConfigAndQuery();
     loadState();
+    applyLockAndModeUI();
     render();
     updateClockAndElapsed();
+    startRealtimeStream();
     setInterval(updateClockAndElapsed, 250);
   </script>
 </body>
