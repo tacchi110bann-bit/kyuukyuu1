@@ -195,28 +195,21 @@
       text-align: center;
     }
 
-    /* 横並び＋横スライド対応 */
+    /* 2列×2段グリッド配置（上段：ショック・薬剤 / 下段：挿管・輸液） */
     .actions-grid {
       flex: 1;
-      display: flex;
-      flex-direction: row;
-      align-items: flex-start;
-      gap: 10px;
-      overflow-x: auto;
-      overflow-y: visible;
-      padding: 6px 4px 18px;
-      scroll-snap-type: x proximity;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 12px 10px;
+      padding: 6px 2px 18px;
     }
 
     .proc-col {
-      flex: 0 0 156px;
-      min-width: 156px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      scroll-snap-align: start;
     }
 
     .action-btn {
@@ -351,7 +344,6 @@
     .action-elapsed.is-elapsed-alert {
       padding: 1px 7px;
       border-radius: 999px;
-      animation: elapsedLoudBlink 0.42s infinite alternate;
     }
 
     #elapsed-shock.is-elapsed-alert {
@@ -448,7 +440,7 @@
   </div>
 
   <div class="actions-grid">
-    <!-- ショック -->
+    <!-- 上段左：ショック -->
     <div class="proc-col">
       <button type="button" data-type="shock" class="action-btn btn-shock" onclick="recordAction('shock')">
         <span class="action-title">⚡ ショック</span>
@@ -460,7 +452,7 @@
       <div id="log-shock" class="col-log"></div>
     </div>
 
-    <!-- 薬剤 -->
+    <!-- 上段右：薬剤 -->
     <div class="proc-col">
       <button type="button" data-type="drug" class="action-btn btn-drug" onclick="recordAction('drug')">
         <span class="action-title">💉 薬剤</span>
@@ -472,19 +464,7 @@
       <div id="log-drug" class="col-log"></div>
     </div>
 
-    <!-- 輸液 -->
-    <div class="proc-col">
-      <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
-        <span class="action-title">💧 輸液</span>
-        <div class="action-stats">
-          <span id="count-fluid" class="action-count">0回</span>
-          <span id="elapsed-fluid" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-fluid" class="col-log"></div>
-    </div>
-
-    <!-- 挿管 -->
+    <!-- 下段左：挿管 -->
     <div class="proc-col">
       <button type="button" data-type="intubation" class="action-btn btn-intubation" onclick="recordAction('intubation')">
         <span class="action-title">🫁 挿管</span>
@@ -494,6 +474,18 @@
         </div>
       </button>
       <div id="log-intubation" class="col-log"></div>
+    </div>
+
+    <!-- 下段右：輸液 -->
+    <div class="proc-col">
+      <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
+        <span class="action-title">💧 輸液</span>
+        <div class="action-stats">
+          <span id="count-fluid" class="action-count">0回</span>
+          <span id="elapsed-fluid" class="action-elapsed">--:--</span>
+        </div>
+      </button>
+      <div id="log-fluid" class="col-log"></div>
     </div>
   </div>
 
@@ -514,8 +506,8 @@
     const ACTION_DEFS = {
       shock:      { label: 'ショック', flash: 'rgba(239, 68, 68, 0.35)' },
       drug:       { label: '薬剤',     flash: 'rgba(16, 185, 129, 0.35)' },
-      fluid:      { label: '輸液',     flash: 'rgba(59, 130, 246, 0.35)' },
-      intubation: { label: '挿管',     flash: 'rgba(168, 85, 247, 0.35)' }
+      intubation: { label: '挿管',     flash: 'rgba(168, 85, 247, 0.35)' },
+      fluid:      { label: '輸液',     flash: 'rgba(59, 130, 246, 0.35)' }
     };
 
     let state = {
