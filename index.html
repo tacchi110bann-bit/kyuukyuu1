@@ -33,61 +33,6 @@
       gap: 10px;
     }
 
-    body.view-dispatch .action-stats,
-    body.view-dispatch .action-count,
-    body.view-dispatch .action-elapsed,
-    body.view-dispatch .col-log,
-    body.view-dispatch .lock-banner {
-      display: none !important;
-    }
-
-    body.view-dispatch .cycle-btn-box {
-      display: none;
-    }
-
-    body.view-dispatch .cycle-btn-box.has-recorded {
-      display: flex;
-    }
-
-    body.view-dispatch .cycle-btn {
-      min-height: 0;
-      padding: 7px 8px;
-      gap: 4px;
-    }
-
-    body.view-dispatch .actions-grid.is-empty-dispatch,
-    body.view-dispatch .actions-row.is-empty-row {
-      display: none !important;
-    }
-
-    body.view-dispatch .proc-col {
-      display: none;
-    }
-
-    body.view-dispatch .proc-col.has-recorded {
-      display: flex;
-    }
-
-    body.view-dispatch .action-btn {
-      cursor: default;
-      opacity: 1 !important;
-      animation: none !important;
-    }
-
-    body.view-dispatch .action-btn:active {
-      transform: none;
-    }
-
-    body.view-dispatch .cycle-btn {
-      cursor: default;
-      opacity: 1 !important;
-      animation: none !important;
-    }
-
-    body.view-dispatch .cycle-btn:active {
-      transform: none;
-    }
-
     #flash-overlay {
       position: fixed;
       inset: 0;
@@ -128,32 +73,14 @@
       color: var(--muted);
     }
 
-    .sync-badge {
+    .local-badge {
       font-size: 0.72rem;
       font-weight: 800;
       padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.16);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-    }
-
-    .sync-badge.ok {
       background: rgba(34, 197, 94, 0.16);
       color: #4ade80;
-      border-color: rgba(34, 197, 94, 0.4);
-    }
-
-    .sync-badge.warn {
-      background: rgba(250, 204, 21, 0.18);
-      color: #fde047;
-      border-color: rgba(250, 204, 21, 0.45);
-    }
-
-    .sync-badge.err {
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.5);
+      border: 1px solid rgba(34, 197, 94, 0.4);
     }
 
     .top-actions {
@@ -817,7 +744,7 @@
       margin-top: 2px;
     }
 
-    body.is-viewing-past:not(.view-dispatch) .past-timeline-box {
+    body.is-viewing-past .past-timeline-box {
       display: flex;
     }
 
@@ -865,7 +792,7 @@
       align-items: center;
     }
 
-    .btn-subtle-settings {
+    .btn-subtle-info {
       background: transparent;
       border: 1px solid rgba(71, 85, 105, 0.55);
       color: #64748b;
@@ -911,28 +838,10 @@
       margin: 0;
     }
 
-    .field-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #cbd5e1;
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    .text-input {
-      width: 100%;
-      background: var(--card-inner);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 0.88rem;
-    }
-
     .modal-hint {
-      font-size: 0.74rem;
+      font-size: 0.78rem;
       color: var(--muted);
-      line-height: 1.45;
+      line-height: 1.55;
       margin: 0;
     }
 
@@ -1089,7 +998,7 @@
     <div class="top-left">
       <span class="app-title">救急出動動態管理アプリ</span>
       <span class="now-date" id="now-date">----/--/--</span>
-      <span class="sync-badge" id="sync-badge">ローカル保存</span>
+      <span class="local-badge">端末内ローカル保存</span>
     </div>
     <div class="top-actions">
       <button type="button" class="btn-sm locked-btn" id="lock-toggle-btn" onclick="toggleLockMode()">🔒 ロック中</button>
@@ -1109,7 +1018,7 @@
   </div>
 
   <div class="lock-banner" id="lock-banner">
-    <span id="banner-text">🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">AMBULANCE-01</strong>）</span>
+    <span id="banner-text">🔒 操作ロック中（誤操作防止・閲覧モード）</span>
     <button type="button" class="btn-sm primary" id="banner-unlock-btn" onclick="unlockMode()">ロック解除</button>
   </div>
 
@@ -1212,7 +1121,7 @@
   </div>
 
   <div class="bottom-utility-bar">
-    <button type="button" class="btn-subtle-settings" onclick="openSettingsModal()">共有設定</button>
+    <button type="button" class="btn-subtle-info" onclick="openInfoModal()">保存仕様</button>
   </div>
 
   <div class="modal-backdrop" id="ms-edit-modal" onclick="if(event.target===this) closeMilestoneEditModal()">
@@ -1261,33 +1170,23 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettingsModal()">
+  <div class="modal-backdrop" id="info-modal" onclick="if(event.target===this) closeInfoModal()">
     <div class="modal-card">
-      <h2 class="modal-title">通信指令室 リアルタイム共有設定</h2>
-      <div>
-        <label class="field-label" for="input-db-url">Firebase Realtime Database URL</label>
-        <input type="url" id="input-db-url" class="text-input" placeholder="https://xxxx-default-rtdb.firebaseio.com" />
-      </div>
-      <div>
-        <label class="field-label" for="input-unit-id">隊ID / チャンネル名</label>
-        <input type="text" id="input-unit-id" class="text-input" placeholder="AMBULANCE-01" />
-      </div>
+      <h2 class="modal-title">ローカル単独保存について</h2>
       <p class="modal-hint">
-        ・起動時はデフォルトでロックモード（誤操作防止）になります。打刻したいときは「ロック解除」を押してください。<br />
-        ・1出動の処置履歴は件数制限なしでそのまま保存され、「帰署（保存）」打刻または「次の出動」で過去20現場リストへ保存されます。
+        ・外部サーバーとの通信は行わず、スマホのブラウザ内（localStorage）に保存します。<br />
+        ・地域やGPSに依存しないため、県外や電波が不安定な場所でもそのまま使えます。<br />
+        ・過去保存は最新20現場まで保持され、「帰署（保存）」または「次の出動」で履歴に入ります。<br />
+        ・機内モードで画面自体を開けるようにするには、GitHub上の同じ場所に <code>sw.js</code> を配置し、事前に1回開いてキャッシュしてください。
       </p>
       <div class="modal-actions">
-        <button type="button" class="btn-sm" onclick="copyDispatchUrl()">指令室用URLコピー</button>
-        <button type="button" class="btn-sm" onclick="closeSettingsModal()">閉じる</button>
-        <button type="button" class="btn-sm primary" onclick="saveSettings()">保存して接続</button>
+        <button type="button" class="btn-sm primary" onclick="closeInfoModal()">閉じる</button>
       </div>
     </div>
   </div>
 
   <script>
     const STORAGE_KEY = 'ems_dispatch_tracker_v2';
-    const QUEUE_KEY = 'ems_dispatch_sync_queue_v2';
-    const CONFIG_KEY = 'ems_dispatch_sync_cfg_v1';
     const MAX_PAST_CASES = 20;
     const CYCLE_OVERDUE_SEC = 120;
     const OVERDUE_SEC_BY_TYPE = {
@@ -1306,8 +1205,6 @@
       { id: 'hospitalDeparture', label: '病院引揚',     group: 'run' },
       { id: 'returnToStation',   label: '帰署（保存）', group: 'run' }
     ];
-
-    const MILESTONE_IDS = MILESTONE_DEFS.map(m => m.id);
 
     const ACTION_DEFS = {
       shock:       { label: 'ショック', flash: 'rgba(239, 68, 68, 0.35)' },
@@ -1349,157 +1246,14 @@
       s: 0
     };
 
-    let config = {
-      dbUrl: '',
-      unitId: 'AMBULANCE-01',
-      isLocked: true,
-      viewMode: ''
-    };
+    let isLocked = true;
 
-    let syncQueue = [];
-    let retryTimer = null;
-    let retryDelayMs = 2000;
-    let sseSource = null;
-
-    let dispatchAudioCtx = null;
-    let dispatchAudioUnlocked = false;
-    let dispatchAudioBlockedNotice = false;
-    let lastObservedCurrentSnapshot = null;
-
-    function isDispatchView() {
-      return config.viewMode === 'dispatch';
-    }
-
-    function getCurrentRunSnapshot(srcState) {
-      const currRun = (srcState && srcState.current) || {};
-      const currMs = currRun.milestones || {};
-      const hist0 = (srcState && Array.isArray(srcState.history) && srcState.history[0]) || null;
-      const hist0Ms = (hist0 && hist0.milestones) || {};
-
-      const currentMap = {};
-      MILESTONE_IDS.forEach(id => {
-        currentMap[id] = Boolean(currMs[id]);
-      });
-
-      return {
-        current: currentMap,
-        hist0SavedAt: hist0 ? (hist0.savedAt || null) : null,
-        hist0ReturnRecorded: Boolean(hist0Ms.returnToStation)
-      };
-    }
-
-    function detectNewlyPressedCurrentMilestones(prevSnap, nextSnap) {
-      if (!prevSnap || !nextSnap) return [];
-      const newlyPressed = [];
-
-      MILESTONE_IDS.forEach(id => {
-        if (!prevSnap.current[id] && nextSnap.current[id]) {
-          newlyPressed.push(id);
-        }
-      });
-
-      const archivedFromCurrentReturn =
-        nextSnap.hist0SavedAt &&
-        nextSnap.hist0SavedAt !== prevSnap.hist0SavedAt &&
-        nextSnap.hist0ReturnRecorded &&
-        !newlyPressed.includes('returnToStation');
-
-      if (archivedFromCurrentReturn) {
-        newlyPressed.push('returnToStation');
-      }
-
-      return newlyPressed;
-    }
-
-    function unlockDispatchAudioIfNeeded() {
-      if (!isDispatchView()) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!dispatchAudioCtx) {
-          dispatchAudioCtx = new AudioCtx();
-        }
-        if (dispatchAudioCtx.state === 'suspended') {
-          dispatchAudioCtx.resume().then(() => {
-            if (dispatchAudioCtx.state === 'running') {
-              dispatchAudioUnlocked = true;
-              dispatchAudioBlockedNotice = false;
-              updateSyncBadgeStatus();
-            }
-          }).catch(() => {});
-        } else if (dispatchAudioCtx.state === 'running') {
-          dispatchAudioUnlocked = true;
-          dispatchAudioBlockedNotice = false;
-        }
-      } catch (e) {}
-    }
-
-    function playMilestoneTone(msId) {
-      if (!isDispatchView()) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!dispatchAudioCtx) {
-          dispatchAudioCtx = new AudioCtx();
-        }
-        if (dispatchAudioCtx.state === 'suspended') {
-          dispatchAudioCtx.resume().catch(() => {});
-        }
-        if (dispatchAudioCtx.state !== 'running') {
-          dispatchAudioBlockedNotice = true;
-          updateSyncBadgeStatus();
-          return;
-        }
-
-        dispatchAudioUnlocked = true;
-        dispatchAudioBlockedNotice = false;
-
-        const now = dispatchAudioCtx.currentTime;
-        const notes = msId === 'returnToStation'
-          ? [
-              { freq: 880, start: 0.00, dur: 0.11 },
-              { freq: 1174.66, start: 0.14, dur: 0.18 }
-            ]
-          : [
-              { freq: 987.77, start: 0.00, dur: 0.14 }
-            ];
-
-        notes.forEach(n => {
-          const osc = dispatchAudioCtx.createOscillator();
-          const gain = dispatchAudioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(n.freq, now + n.start);
-
-          gain.gain.setValueAtTime(0.0001, now + n.start);
-          gain.gain.exponentialRampToValueAtTime(0.85, now + n.start + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
-
-          osc.connect(gain);
-          gain.connect(dispatchAudioCtx.destination);
-          osc.start(now + n.start);
-          osc.stop(now + n.start + n.dur + 0.02);
-        });
-      } catch (e) {}
-    }
-
-    function updateSyncBadgeStatus() {
-      if (!config.dbUrl) {
-        setSyncBadge('ローカル保存', '');
+    function registerOfflineServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
         return;
       }
-      if (!navigator.onLine) {
-        setSyncBadge(`圏外・再送待機(${syncQueue.length})`, 'warn');
-        return;
-      }
-      if (syncQueue.length > 0) {
-        setSyncBadge(`再送待機(${syncQueue.length})`, 'err');
-        return;
-      }
-      if (isDispatchView() && dispatchAudioBlockedNotice && !dispatchAudioUnlocked) {
-        setSyncBadge('同期済み / 音有効化待ち(クリック)', 'warn');
-        return;
-      }
-      setSyncBadge('同期済み', 'ok');
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
     function formatHmsFromMs(ms) {
@@ -1561,7 +1315,7 @@
         r.cycleStartTs = typeof raw.cycleStartTs === 'number' ? raw.cycleStartTs : null;
         r.cycleCount = typeof raw.cycleCount === 'number' && raw.cycleCount >= 0
           ? Math.floor(raw.cycleCount)
-          : (r.cycleLogs.length > 0 ? r.cycleLogs.length : (typeof r.cycleStartTs === 'number' ? 1 : 0));
+          : (r.cycleLogs.length > 0 ? r.cycleLogs.length : (typeof raw.cycleStartTs === 'number' ? 1 : 0));
         r.runDurationMs = typeof raw.runDurationMs === 'number' ? raw.runDurationMs : null;
         r.runDurationText = typeof raw.runDurationText === 'string' ? raw.runDurationText : '';
       }
@@ -1591,19 +1345,18 @@
     }
 
     function canEditActiveRun() {
-      return !config.isLocked && !isPastMode();
+      return !isLocked && !isPastMode();
     }
 
     function applyLockAndModeUI() {
       const past = isPastMode();
-      document.body.classList.toggle('is-locked', config.isLocked);
+      document.body.classList.toggle('is-locked', isLocked);
       document.body.classList.toggle('is-viewing-past', past);
-      document.body.classList.toggle('view-dispatch', isDispatchView());
 
       const lockBtn = document.getElementById('lock-toggle-btn');
       if (lockBtn) {
-        lockBtn.classList.toggle('locked-btn', config.isLocked);
-        lockBtn.textContent = config.isLocked ? '🔒 ロック中' : '';
+        lockBtn.classList.toggle('locked-btn', isLocked);
+        lockBtn.textContent = isLocked ? '🔒 ロック中' : '';
       }
 
       const navInfo = document.getElementById('case-nav-info');
@@ -1650,10 +1403,10 @@
 
       if (bannerText && bannerUnlockBtn) {
         if (past) {
-          bannerText.innerHTML = `📁 過去現場（${viewingHistoryIndex + 1}件目）を表示中です（編集/入力ボタンから動態入力・編集可 / 隊ID: <strong>${escapeHtml(config.unitId)}</strong>）`;
+          bannerText.textContent = `📁 過去現場（${viewingHistoryIndex + 1}件目）を表示中です（編集/入力ボタンから動態入力・編集可）`;
           bannerUnlockBtn.style.display = 'none';
         } else {
-          bannerText.innerHTML = `🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">${escapeHtml(config.unitId)}</strong>）`;
+          bannerText.textContent = '🔒 操作ロック中（誤操作防止・閲覧モード）';
           bannerUnlockBtn.style.display = 'inline-block';
         }
       }
@@ -1663,35 +1416,6 @@
       return String(str || '').replace(/[&<>"']/g, s => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[s]));
-    }
-
-    function loadConfigAndQuery() {
-      try {
-        const savedCfg = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
-        if (savedCfg.dbUrl) config.dbUrl = savedCfg.dbUrl.replace(/\/+$/, '');
-        if (savedCfg.unitId) config.unitId = savedCfg.unitId;
-      } catch (e) {}
-
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('db')) config.dbUrl = params.get('db').replace(/\/+$/, '');
-      if (params.get('unit')) config.unitId = params.get('unit');
-      config.viewMode = params.get('view') || '';
-      if (config.viewMode === 'dispatch' || params.get('unlock') === '1') {
-        config.isLocked = false;
-      } else {
-        config.isLocked = true;
-      }
-
-      applyLockAndModeUI();
-    }
-
-    function saveConfigToStorage() {
-      try {
-        localStorage.setItem(CONFIG_KEY, JSON.stringify({
-          dbUrl: config.dbUrl,
-          unitId: config.unitId
-        }));
-      } catch (e) {}
     }
 
     function hasAnyRunData(runObj) {
@@ -1713,181 +1437,17 @@
           state.updatedAt = parsed.updatedAt || 0;
           trimHistory();
         }
-        const savedQueue = localStorage.getItem(QUEUE_KEY);
-        if (savedQueue) {
-          const q = JSON.parse(savedQueue);
-          if (Array.isArray(q)) syncQueue = q;
-        }
-      } catch (e) {}
-      lastObservedCurrentSnapshot = getCurrentRunSnapshot(state);
-    }
-
-    function saveStateLocal() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        localStorage.setItem(QUEUE_KEY, JSON.stringify(syncQueue));
       } catch (e) {}
     }
 
-    function setSyncBadge(text, level) {
-      const el = document.getElementById('sync-badge');
-      el.textContent = text;
-      el.className = 'sync-badge' + (level ? ` ${level}` : '');
-    }
-
-    function getEndpointUrl() {
-      if (!config.dbUrl) return '';
-      const safeUnit = encodeURIComponent(config.unitId || 'AMBULANCE-01');
-      return `${config.dbUrl}/ems_runs/${safeUnit}.json`;
-    }
-
-    function enqueueSync() {
+    function persistState() {
       syncRunDurationFor(state.current);
       state.history.forEach(hRun => syncRunDurationFor(hRun));
       trimHistory();
       state.updatedAt = Date.now();
-      lastObservedCurrentSnapshot = getCurrentRunSnapshot(state);
-      saveStateLocal();
-
-      if (!config.dbUrl) {
-        setSyncBadge('ローカル保存', '');
-        return;
-      }
-
-      syncQueue.push({
-        queuedAt: Date.now(),
-        payload: {
-          unitId: config.unitId,
-          current: state.current,
-          history: state.history,
-          milestones: state.current.milestones,
-          milestoneTs: state.current.milestoneTs,
-          logs: state.current.logs,
-          cycleLogs: state.current.cycleLogs,
-          cycleStartTs: state.current.cycleStartTs,
-          cycleCount: state.current.cycleCount,
-          runDurationMs: state.current.runDurationMs,
-          runDurationText: state.current.runDurationText,
-          updatedAt: state.updatedAt
-        }
-      });
-      saveStateLocal();
-      flushQueue();
-    }
-
-    async function flushQueue() {
-      if (!config.dbUrl) return;
-      if (syncQueue.length === 0) {
-        updateSyncBadgeStatus();
-        return;
-      }
-      if (!navigator.onLine) {
-        setSyncBadge(`圏外・再送待機(${syncQueue.length})`, 'warn');
-        scheduleRetry();
-        return;
-      }
-
-      const latest = syncQueue[syncQueue.length - 1];
-      const endpoint = getEndpointUrl();
-      setSyncBadge('送信中...', 'warn');
-
       try {
-        const res = await fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(latest.payload)
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        syncQueue = [];
-        retryDelayMs = 2000;
-        saveStateLocal();
-        updateSyncBadgeStatus();
-      } catch (err) {
-        setSyncBadge(`再送待機(${syncQueue.length})`, 'err');
-        scheduleRetry();
-      }
-    }
-
-    function scheduleRetry() {
-      if (retryTimer) clearTimeout(retryTimer);
-      retryTimer = setTimeout(() => {
-        retryDelayMs = Math.min(15000, Math.round(retryDelayMs * 1.5));
-        flushQueue();
-      }, retryDelayMs);
-    }
-
-    function startRealtimeStream() {
-      if (sseSource) {
-        sseSource.close();
-        sseSource = null;
-      }
-      if (!config.dbUrl) {
-        setSyncBadge('ローカル保存', '');
-        return;
-      }
-
-      flushQueue();
-      const endpoint = getEndpointUrl();
-
-      try {
-        sseSource = new EventSource(endpoint);
-        sseSource.addEventListener('put', (e) => {
-          try {
-            const parsed = JSON.parse(e.data);
-            if (parsed && parsed.data && (!parsed.data.updatedAt || parsed.data.updatedAt >= state.updatedAt)) {
-              applyRemotePayload(parsed.data);
-              updateSyncBadgeStatus();
-            }
-          } catch (err) {}
-        });
-        sseSource.addEventListener('patch', (e) => {
-          try {
-            const parsed = JSON.parse(e.data);
-            if (parsed && parsed.data) {
-              applyRemotePayload({ ...state, ...parsed.data });
-              updateSyncBadgeStatus();
-            }
-          } catch (err) {}
-        });
-        sseSource.onerror = () => {
-          if (syncQueue.length === 0) {
-            setSyncBadge(navigator.onLine ? '接続待機中' : '圏外', 'warn');
-          }
-        };
-      } catch (err) {
-        setSyncBadge('接続エラー', 'err');
-      }
-    }
-
-    function applyRemotePayload(data) {
-      if (!data || typeof data !== 'object') return;
-      const prevSnap = lastObservedCurrentSnapshot || getCurrentRunSnapshot(state);
-
-      state.current = normalizeRun(data.current || data);
-      state.history = Array.isArray(data.history) ? data.history.map(normalizeRun) : state.history;
-      state.updatedAt = data.updatedAt || Date.now();
-      trimHistory();
-
-      const nextSnap = getCurrentRunSnapshot(state);
-      lastObservedCurrentSnapshot = nextSnap;
-
-      const pressedCurrentMilestones = detectNewlyPressedCurrentMilestones(prevSnap, nextSnap);
-      if (pressedCurrentMilestones.length > 0 && isDispatchView()) {
-        playMilestoneTone(pressedCurrentMilestones[pressedCurrentMilestones.length - 1]);
-      }
-
-      if (viewingHistoryIndex !== null) {
-        if (state.history.length === 0) {
-          viewingHistoryIndex = null;
-        } else if (viewingHistoryIndex >= state.history.length) {
-          viewingHistoryIndex = state.history.length - 1;
-        }
-      }
-      saveStateLocal();
-      applyLockAndModeUI();
-      render();
-      updateClockAndElapsed();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
     }
 
     function formatTime(date) {
@@ -1952,13 +1512,11 @@
 
     function updateClockAndElapsed() {
       const now = new Date();
-      const timeStr = formatTime(now);
-      document.getElementById('now-clock').textContent = timeStr;
+      document.getElementById('now-clock').textContent = formatTime(now);
       document.getElementById('now-date').textContent = formatDate(now);
 
       const activeRun = getActiveRun();
       const past = isPastMode();
-      const dispatchMode = isDispatchView();
 
       MILESTONE_DEFS.forEach(ms => {
         const el = document.getElementById(`time-${ms.id}`);
@@ -1977,7 +1535,7 @@
         cycleCountEl.textContent = `${countVal}回`;
       }
       if (cycleElapsedEl) {
-        if (past || dispatchMode || typeof activeRun.cycleStartTs !== 'number') {
+        if (past || typeof activeRun.cycleStartTs !== 'number') {
           cycleElapsedEl.textContent = '--:--';
           cycleElapsedEl.classList.remove('is-overdue-blink');
         } else {
@@ -1995,7 +1553,7 @@
         const latestTs = items.length > 0 ? items[0].ts : null;
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         if (elapsedEl) {
-          if (past || dispatchMode) {
+          if (past) {
             elapsedEl.textContent = '--:--';
             elapsedEl.classList.remove('is-overdue-blink');
           } else {
@@ -2030,13 +1588,9 @@
     }
 
     function onMilestoneRowClick(event, id) {
-      if (isPastMode()) {
-        return;
-      }
+      if (isPastMode()) return;
       if (!canEditActiveRun()) return;
-      if (state.current.milestones[id]) {
-        return;
-      }
+      if (state.current.milestones[id]) return;
       recordMilestoneNow(id);
     }
 
@@ -2055,10 +1609,10 @@
         archiveCurrentRunToHistory();
       }
 
+      persistState();
       applyLockAndModeUI();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function cancelMilestone(e, id) {
@@ -2069,9 +1623,9 @@
       delete state.current.milestones[id];
       delete state.current.milestoneTs[id];
       syncRunDurationFor(state.current);
+      persistState();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function parseHmsParts(hmsStr, fallbackTs) {
@@ -2107,7 +1661,7 @@
     function openMilestoneEditModal(e, msId) {
       if (e && e.stopPropagation) e.stopPropagation();
       const past = isPastMode();
-      if (!past && config.isLocked) return;
+      if (!past && isLocked) return;
 
       const targetRun = past ? state.history[viewingHistoryIndex] : state.current;
       const msDef = MILESTONE_DEFS.find(item => item.id === msId);
@@ -2210,11 +1764,11 @@
       targetRun.milestoneTs[editContext.msId] = tsVal;
       syncRunDurationFor(targetRun);
 
+      persistState();
       closeMilestoneEditModal();
       applyLockAndModeUI();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function clearEditedMilestone() {
@@ -2228,15 +1782,14 @@
       delete targetRun.milestoneTs[editContext.msId];
       syncRunDurationFor(targetRun);
 
+      persistState();
       closeMilestoneEditModal();
       applyLockAndModeUI();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function recordCycleManagement() {
-      if (isDispatchView()) return;
       if (!canEditActiveRun()) return;
       const now = new Date();
       const nowStr = formatTime(now);
@@ -2251,13 +1804,12 @@
       state.current.cycleStartTs = now.getTime();
       state.current.cycleCount = state.current.cycleLogs.length;
       triggerFeedback('rgba(245, 158, 11, 0.35)', null);
+      persistState();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function deleteCycleLog(id) {
-      if (isDispatchView()) return;
       if (!canEditActiveRun()) return;
       if (!Array.isArray(state.current.cycleLogs)) {
         state.current.cycleLogs = [];
@@ -2265,13 +1817,12 @@
       state.current.cycleLogs = state.current.cycleLogs.filter(item => item.id !== id);
       state.current.cycleCount = state.current.cycleLogs.length;
       state.current.cycleStartTs = state.current.cycleLogs.length > 0 ? state.current.cycleLogs[0].ts : null;
+      persistState();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function recordAction(type) {
-      if (isDispatchView()) return;
       if (!canEditActiveRun()) return;
       const now = new Date();
       const nowStr = formatTime(now);
@@ -2284,18 +1835,17 @@
         time: nowStr
       });
       triggerFeedback(def.flash, type);
+      persistState();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function deleteLog(id) {
-      if (isDispatchView()) return;
       if (!canEditActiveRun()) return;
       state.current.logs = state.current.logs.filter(item => item.id !== id);
+      persistState();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function startNextRun() {
@@ -2307,11 +1857,10 @@
       if (!confirm('現在の出動を過去20現場リストに保存し、次の出動（新規）へ進みますか？')) return;
 
       archiveCurrentRunToHistory();
-
+      persistState();
       applyLockAndModeUI();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function stepHistory(delta) {
@@ -2345,10 +1894,10 @@
         viewingHistoryIndex = state.history.length - 1;
       }
 
+      persistState();
       applyLockAndModeUI();
       render();
       updateClockAndElapsed();
-      enqueueSync();
     }
 
     function selectCaseFromList(historyIdx) {
@@ -2420,56 +1969,23 @@
       document.getElementById('case-list-modal').classList.remove('open');
     }
 
-    function openSettingsModal() {
-      document.getElementById('input-db-url').value = config.dbUrl;
-      document.getElementById('input-unit-id').value = config.unitId;
-      document.getElementById('settings-modal').classList.add('open');
+    function openInfoModal() {
+      document.getElementById('info-modal').classList.add('open');
     }
 
-    function closeSettingsModal() {
-      document.getElementById('settings-modal').classList.remove('open');
-    }
-
-    function saveSettings() {
-      config.dbUrl = document.getElementById('input-db-url').value.trim().replace(/\/+$/, '');
-      config.unitId = document.getElementById('input-unit-id').value.trim() || 'AMBULANCE-01';
-      saveConfigToStorage();
-      applyLockAndModeUI();
-      closeSettingsModal();
-      startRealtimeStream();
-    }
-
-    function buildDispatchUrl() {
-      const baseUrl = `${window.location.origin}${window.location.pathname}`;
-      const params = new URLSearchParams();
-      params.set('unit', config.unitId || 'AMBULANCE-01');
-      params.set('view', 'dispatch');
-      if (config.dbUrl) {
-        params.set('db', config.dbUrl.replace(/\/+$/, ''));
-      }
-      return `${baseUrl}?${params.toString()}`;
-    }
-
-    function copyDispatchUrl() {
-      const shareUrl = buildDispatchUrl();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareUrl)
-          .then(() => alert('指令室用URLをコピーしました'))
-          .catch(() => prompt('指令室用URLをコピーしてください:', shareUrl));
-      } else {
-        prompt('指令室用URLをコピーしてください:', shareUrl);
-      }
+    function closeInfoModal() {
+      document.getElementById('info-modal').classList.remove('open');
     }
 
     function toggleLockMode() {
       if (isPastMode()) return;
-      config.isLocked = !config.isLocked;
+      isLocked = !isLocked;
       applyLockAndModeUI();
     }
 
     function unlockMode() {
       if (isPastMode()) return;
-      config.isLocked = false;
+      isLocked = false;
       applyLockAndModeUI();
     }
 
@@ -2537,7 +2053,6 @@
     function render() {
       const activeRun = getActiveRun();
       const past = isPastMode();
-      const dispatchMode = isDispatchView();
       const container = document.getElementById('milestones-container');
       container.innerHTML = '';
 
@@ -2565,13 +2080,8 @@
       });
 
       const cycleLogEl = document.getElementById('log-cycle');
-      const cycleBoxEl = document.querySelector('.cycle-btn-box');
       if (cycleLogEl) {
         const cycleItems = Array.isArray(activeRun.cycleLogs) ? activeRun.cycleLogs : [];
-        const hasCycleRecorded = cycleItems.length > 0 || (typeof activeRun.cycleCount === 'number' && activeRun.cycleCount > 0);
-        if (cycleBoxEl) {
-          cycleBoxEl.classList.toggle('has-recorded', hasCycleRecorded);
-        }
         cycleLogEl.innerHTML = '';
         cycleItems.forEach((item, idx) => {
           const line = document.createElement('div');
@@ -2584,42 +2094,22 @@
         });
       }
 
-      let recordedActionTypesCount = 0;
-      const rowRecordedCounts = {
-        upper: 0,
-        middle: 0,
-        lower: 0
-      };
-
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = activeRun.logs.filter(l => l.type === type);
-        const hasRecorded = items.length > 0;
-        if (hasRecorded) {
-          recordedActionTypesCount++;
-          if (type === 'shock' || type === 'drug') rowRecordedCounts.upper++;
-          if (type === 'intubation' || type === 'fluid') rowRecordedCounts.middle++;
-          if (type === 'instruction' || type === 'rosc') rowRecordedCounts.lower++;
-        }
-
-        const colEl = document.querySelector(`.proc-col[data-col-type="${type}"]`);
         const countEl = document.getElementById(`count-${type}`);
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         const colLogEl = document.getElementById(`log-${type}`);
 
-        if (colEl) {
-          colEl.classList.toggle('has-recorded', hasRecorded);
-        }
-
         if (countEl) {
           countEl.textContent = `${items.length}回`;
           if (type === 'shock') {
-            countEl.classList.toggle('is-count-blink', !past && !dispatchMode && items.length >= 3);
+            countEl.classList.toggle('is-count-blink', !past && items.length >= 3);
           } else {
             countEl.classList.remove('is-count-blink');
           }
         }
         if (elapsedEl) {
-          if (past || dispatchMode) {
+          if (past) {
             elapsedEl.textContent = '--:--';
             elapsedEl.classList.remove('is-overdue-blink');
           } else {
@@ -2645,55 +2135,16 @@
         }
       });
 
-      const upperRowEl = document.getElementById('actions-row-upper');
-      const middleRowEl = document.getElementById('actions-row-middle');
-      const lowerRowEl = document.getElementById('actions-row-lower');
-      if (upperRowEl) {
-        upperRowEl.classList.toggle('is-empty-row', dispatchMode && rowRecordedCounts.upper === 0);
-      }
-      if (middleRowEl) {
-        middleRowEl.classList.toggle('is-empty-row', dispatchMode && rowRecordedCounts.middle === 0);
-      }
-      if (lowerRowEl) {
-        lowerRowEl.classList.toggle('is-empty-row', dispatchMode && rowRecordedCounts.lower === 0);
-      }
-
-      const actionsGridEl = document.getElementById('actions-grid');
-      if (actionsGridEl) {
-        actionsGridEl.classList.toggle('is-empty-dispatch', dispatchMode && recordedActionTypesCount === 0);
-      }
-
-      if (past && !dispatchMode) {
+      if (past) {
         renderPastTimeline(activeRun);
       }
     }
 
-    document.addEventListener('pointerdown', () => {
-      if (isDispatchView()) {
-        unlockDispatchAudioIfNeeded();
-      }
-    }, { passive: true });
-
-    window.addEventListener('online', () => {
-      flushQueue();
-      startRealtimeStream();
-    });
-
-    window.addEventListener('offline', () => {
-      if (config.dbUrl) {
-        setSyncBadge(`圏外・再送待機(${syncQueue.length})`, 'warn');
-      }
-    });
-
-    loadConfigAndQuery();
+    registerOfflineServiceWorker();
     loadState();
     applyLockAndModeUI();
     render();
     updateClockAndElapsed();
-    startRealtimeStream();
-    if (isDispatchView()) {
-      unlockDispatchAudioIfNeeded();
-    }
     setInterval(updateClockAndElapsed, 250);
   </script>
 </body>
