@@ -83,6 +83,12 @@
       border: 1px solid rgba(34, 197, 94, 0.4);
     }
 
+    .local-badge.is-offline {
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
     .top-actions {
       display: flex;
       align-items: center;
@@ -998,7 +1004,7 @@
     <div class="top-left">
       <span class="app-title">救急出動動態管理アプリ</span>
       <span class="now-date" id="now-date">----/--/--</span>
-      <span class="local-badge">端末内ローカル保存</span>
+      <span class="local-badge" id="local-badge">圏外対応・端末保存</span>
     </div>
     <div class="top-actions">
       <button type="button" class="btn-sm locked-btn" id="lock-toggle-btn" onclick="toggleLockMode()">🔒 ロック中</button>
@@ -1172,12 +1178,12 @@
 
   <div class="modal-backdrop" id="info-modal" onclick="if(event.target===this) closeInfoModal()">
     <div class="modal-card">
-      <h2 class="modal-title">ローカル単独保存について</h2>
+      <h2 class="modal-title">圏外・ローカル単独保存について</h2>
       <p class="modal-hint">
-        ・外部サーバーとの通信は行わず、スマホのブラウザ内（localStorage）に保存します。<br />
-        ・地域やGPSに依存しないため、県外や電波が不安定な場所でもそのまま使えます。<br />
-        ・過去保存は最新20現場まで保持され、「帰署（保存）」または「次の出動」で履歴に入ります。<br />
-        ・機内モードで画面自体を開けるようにするには、GitHub上の同じ場所に <code>sw.js</code> を配置し、事前に1回開いてキャッシュしてください。
+        ・外部通信を行わないため、圏外や電波が不安定な場所でも通信待ちやエラーが起きません。<br />
+        ・記録はスマホのブラウザ内（localStorage）に都度保存され、過去20現場まで保持されます。<br />
+        ・県外へ行く前に電波のある場所で1回開いておくと、圏外でも画面が開きやすくなります。<br />
+        ・ブラウザの「Cookieとサイトデータ」を削除すると保存データも消えるためご注意ください。
       </p>
       <div class="modal-actions">
         <button type="button" class="btn-sm primary" onclick="closeInfoModal()">閉じる</button>
@@ -1187,6 +1193,7 @@
 
   <script>
     const STORAGE_KEY = 'ems_dispatch_tracker_v2';
+    const BACKUP_KEY = 'ems_dispatch_tracker_v2_bak';
     const MAX_PAST_CASES = 20;
     const CYCLE_OVERDUE_SEC = 120;
     const OVERDUE_SEC_BY_TYPE = {
@@ -1254,6 +1261,14 @@
         return;
       }
       navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    function updateNetworkIndicator() {
+      const badge = document.getElementById('local-badge');
+      if (!badge) return;
+      const online = typeof navigator.onLine === 'boolean' ? navigator.onLine : true;
+      badge.textContent = online ? '圏外対応・端末保存' : '圏外・端末保存中';
+      badge.classList.toggle('is-offline', !online);
     }
 
     function formatHmsFromMs(ms) {
@@ -1427,14 +1442,35 @@
       return hasMs || hasLogs || hasCycleLogs || hasCycle;
     }
 
+    function parseSavedStateJson(rawStr) {
+      if (!rawStr) return null;
+      const parsed = JSON.parse(rawStr);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return {
+        current: normalizeRun(parsed.current || parsed),
+        history: Array.isArray(parsed.history) ? parsed.history.map(normalizeRun) : [],
+        updatedAt: parsed.updatedAt || 0
+      };
+    }
+
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          state.current = normalizeRun(parsed.current || parsed);
-          state.history = Array.isArray(parsed.history) ? parsed.history.map(normalizeRun) : [];
-          state.updatedAt = parsed.updatedAt || 0;
+        const primaryRaw = localStorage.getItem(STORAGE_KEY);
+        const backupRaw = localStorage.getItem(BACKUP_KEY);
+        const primaryData = parseSavedStateJson(primaryRaw);
+        const backupData = parseSavedStateJson(backupRaw);
+
+        let chosen = primaryData;
+        if (!chosen && backupData) {
+          chosen = backupData;
+        } else if (chosen && backupData && backupData.updatedAt > chosen.updatedAt) {
+          chosen = backupData;
+        }
+
+        if (chosen) {
+          state.current = chosen.current;
+          state.history = chosen.history;
+          state.updatedAt = chosen.updatedAt;
           trimHistory();
         }
       } catch (e) {}
@@ -1445,8 +1481,12 @@
       state.history.forEach(hRun => syncRunDurationFor(hRun));
       trimHistory();
       state.updatedAt = Date.now();
+      const serialized = JSON.stringify(state);
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (e) {}
+      try {
+        localStorage.setItem(BACKUP_KEY, serialized);
       } catch (e) {}
     }
 
@@ -2140,7 +2180,25 @@
       }
     }
 
+    window.addEventListener('online', () => {
+      updateNetworkIndicator();
+      updateClockAndElapsed();
+    });
+
+    window.addEventListener('offline', () => {
+      updateNetworkIndicator();
+      updateClockAndElapsed();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        updateNetworkIndicator();
+        updateClockAndElapsed();
+      }
+    });
+
     registerOfflineServiceWorker();
+    updateNetworkIndicator();
     loadState();
     applyLockAndModeUI();
     render();
