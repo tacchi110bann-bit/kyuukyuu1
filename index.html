@@ -691,7 +691,7 @@
 
     body.is-viewing-past .cycle-btn {
       background: #1e293b !important;
-      border: 1.5px solid #475569 !important;
+      border: 1.5px solid #f59e0b !important;
       color: #94a3b8 !important;
       box-shadow: none !important;
       animation: none !important;
@@ -701,15 +701,8 @@
       opacity: 1;
     }
 
-    body.is-viewing-past .action-btn,
-    body.is-viewing-past .btn-shock,
-    body.is-viewing-past .btn-drug,
-    body.is-viewing-past .btn-fluid,
-    body.is-viewing-past .btn-intubation,
-    body.is-viewing-past .btn-instruction,
-    body.is-viewing-past .btn-rosc {
+    body.is-viewing-past .action-btn {
       background: #1e293b !important;
-      border: 1.5px solid #475569 !important;
       color: #94a3b8 !important;
       box-shadow: none !important;
       animation: none !important;
@@ -718,6 +711,13 @@
       cursor: not-allowed;
       opacity: 1;
     }
+
+    body.is-viewing-past .btn-shock       { border: 1.5px solid #f87171 !important; }
+    body.is-viewing-past .btn-drug        { border: 1.5px solid #34d399 !important; }
+    body.is-viewing-past .btn-intubation  { border: 1.5px solid #c084fc !important; }
+    body.is-viewing-past .btn-fluid       { border: 1.5px solid #60a5fa !important; }
+    body.is-viewing-past .btn-instruction { border: 1.5px solid #22d3ee !important; }
+    body.is-viewing-past .btn-rosc        { border: 1.5px solid #f472b6 !important; }
 
     body.is-viewing-past .action-stats {
       background: rgba(15, 23, 42, 0.7);
@@ -744,7 +744,7 @@
       flex-direction: column;
       gap: 6px;
       background: var(--card);
-      border: 1.5px solid #475569;
+      border: 2px solid #fbbf24;
       border-radius: 12px;
       padding: 10px 12px;
       margin-top: 2px;
