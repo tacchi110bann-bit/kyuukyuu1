@@ -1,11 +1,13 @@
-const CACHE_NAME = 'ems-dispatch-cache-v1';
+const CACHE_NAME = 'ems-dispatch-cache-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll([
         './',
-        './index.html'
+        './index.html',
+        './manifest.json',
+        './icon.png'
       ]).catch(() => Promise.resolve());
     }).then(() => self.skipWaiting())
   );
